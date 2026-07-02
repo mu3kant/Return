@@ -21,7 +21,7 @@
  * Цены могут быть как внутри товара, так и в ПакетПредложений.
  * 
  * ВАЖНО: МойСклад присылает два файла:
- *   1. import.xml (cml_good) — каталог: категории, товары, свойст��а, картинки
+ *   1. import.xml (cml_good) — каталог: категории, товары, свойства, картинки
  *   2. offers.xml (cml_stock) — предложения: цены, остатки
  * ID товаров в обоих файлах ОДИНАКОВЫЕ (могут быть как base64, так и числовые).
  * Поиск в БД ведётся по оригинальному ID как есть, без декодирования.
@@ -53,8 +53,8 @@ class CmlParser
      */
     private function stripNamespaces(string $xmlString): string
     {
-        // Удаляем xmlns=\"...\" и xmlns:префикс=\"...\"
-        return preg_replace('/\\s+xmlns[^=]*=\\s*[\"\\'][^\"\\']*[\"\\']/i', '', $xmlString);
+        // Удаляем xmlns="..." и xmlns:префикс="..."
+        return preg_replace('/\s+xmlns[^=]*=\s*["\'][^"\']*["\']/i', '', $xmlString);
     }
 
     /**
@@ -448,12 +448,12 @@ class CmlParser
                     $price = (float)str_replace(',', '.', (string)$productPrices[0]);
                 }
             }
-            // Вариант 3: <Цена><Представление> — парсим число из строки вида \"540 руб.\"
+            // Вариант 3: <Цена><Представление> — парсим число из строки вида "540 руб."
             if ($price == 0) {
                 $productPrices = $product->xpath('Цена/Представление');
                 if (!empty($productPrices)) {
                     $priceStr = (string)$productPrices[0];
-                    if (preg_match('/(\\d+[\\.]?\\d*)/', $priceStr, $m)) {
+                    if (preg_match('/(\d+[\.]?\d*)/', $priceStr, $m)) {
                         $price = (float)str_replace(',', '.', $m[1]);
                     }
                 }
@@ -463,7 +463,7 @@ class CmlParser
                 $productPrices = $product->xpath('Цены/Цена/Представление');
                 if (!empty($productPrices)) {
                     $priceStr = (string)$productPrices[0];
-                    if (preg_match('/(\\d+[\\.]?\\d*)/', $priceStr, $m)) {
+                    if (preg_match('/(\d+[\.]?\d*)/', $priceStr, $m)) {
                         $price = (float)str_replace(',', '.', $m[1]);
                     }
                 }
@@ -481,7 +481,7 @@ class CmlParser
             }
 
             // Артикул из XML сохраняем и в article, и в art_full
-            // (art_full может быть перезаписан из свойства \"артикул полный\", если есть)
+            // (art_full может быть перезаписан из свойства "артикул полный", если есть)
             $artFull = $article;
             if (!empty($properties['art_full'])) {
                 $artFull = $properties['art_full'];
