@@ -50,20 +50,13 @@ $options = [
 /**
  * Проверяет и добавляет недостающие колонки в таблицу.
  * Данные в таблице НЕ стираются — только ALTER TABLE ADD COLUMN.
- *
- * @param PDO    $pdo       Объект подключения
- * @param string $tableName Имя таблицы
- * @param array  $columns   Ассоциативный массив: 'column_name' => 'SQL definition after ADD COLUMN'
  */
 function ensureTableColumns(PDO $pdo, string $tableName, array $columns): void {
-    // Получаем текущие колонки таблицы
     $stmt = $pdo->query("SHOW COLUMNS FROM `$tableName`");
     $existing = [];
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $existing[strtolower($row['Field'])] = true;
     }
-
-    // Добавляем недостающие
     foreach ($columns as $colName => $colDef) {
         if (!isset($existing[strtolower($colName)])) {
             $sql = "ALTER TABLE `$tableName` ADD COLUMN `$colName` $colDef";
@@ -77,8 +70,10 @@ try {
     $pdo = new PDO($dsn, $user, $pass, $options);
     
     // =========================================
-    // АВТОМАТИЧЕСКОЕ СОЗДАНИЕ ТАБЛИЦ
+    // АВТОМАТИЧЕСКОЕ СОЗДАН��Е ТАБЛИЦ
     // =========================================
+    
+    // --- categories (Урал Тойз) ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `categories` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -100,6 +95,7 @@ try {
         'updated_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
+    // --- products (Урал Тойз) ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `products` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -174,8 +170,14 @@ try {
         'import_hash' => "varchar(255) DEFAULT NULL",
         'created_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP",
         'updated_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+        // Новые колонки для скидок и плашек
+        'discount_type'  => "varchar(20) DEFAULT NULL COMMENT 'Тип скидки: percent или amount'",
+        'discount_value' => "decimal(10,2) DEFAULT 0.00 COMMENT 'Значе��ие скидки'",
+        'is_sale'        => "tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Плашка Акция'",
+        'is_new'         => "tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Плашка Новинка'",
     ]);
     
+    // --- categories_instock (МойСклад) ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `categories_instock` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -199,6 +201,7 @@ try {
         'updated_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
+    // --- products_instock (МойСклад) ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `products_instock` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -281,8 +284,14 @@ try {
         'import_hash' => "varchar(255) DEFAULT NULL",
         'created_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP",
         'updated_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+        // Новые колонки для скидок и плашек
+        'discount_type'  => "varchar(20) DEFAULT NULL COMMENT 'Тип скидки: percent или amount'",
+        'discount_value' => "decimal(10,2) DEFAULT 0.00 COMMENT 'Значение скидки'",
+        'is_sale'        => "tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Плашка Акция'",
+        'is_new'         => "tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Плашка Новинка'",
     ]);
     
+    // --- admin_visits ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `admin_visits` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -302,6 +311,7 @@ try {
         'visited_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP",
     ]);
     
+    // --- admin_cart_log ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `admin_cart_log` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -325,6 +335,7 @@ try {
         'created_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP",
     ]);
     
+    // --- admin_orders ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `admin_orders` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -358,9 +369,7 @@ try {
         'updated_at'    => "datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
-    // =========================================
-    // ЦИФРОВЫЕ ТОВАРЫ
-    // =========================================
+    // --- products_digital ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `products_digital` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -393,11 +402,14 @@ try {
         'sort_order'  => "int(11) NOT NULL DEFAULT 0",
         'created_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP",
         'updated_at'  => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+        // Новые колонки для скидок и плашек
+        'discount_type'  => "varchar(20) DEFAULT NULL COMMENT 'Тип скидки: percent или amount'",
+        'discount_value' => "decimal(10,2) DEFAULT 0.00 COMMENT 'Значение скидки'",
+        'is_sale'        => "tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Плашка Акция'",
+        'is_new'         => "tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Плашка Новинка'",
     ]);
     
-    // =========================================
-    // КАТЕГОРИИ ДЛЯ ЦИФРОВЫХ ТОВАРОВ
-    // =========================================
+    // --- categories_digital ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `categories_digital` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -419,9 +431,7 @@ try {
         'updated_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
-    // =========================================
-    // СЛАЙДЕР ГЛАВНОЙ СТРАНИЦЫ
-    // =========================================
+    // --- home_slider ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `home_slider` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -449,9 +459,7 @@ try {
         'updated_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
-    // =========================================
-    // СЛАЙДЫ ДЛЯ КИОСКА
-    // =========================================
+    // --- kiosk_slides ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `kiosk_slides` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -474,8 +482,56 @@ try {
     ]);
     
     // =========================================
-    // НАСТРОЙКИ САЙТА (site_settings)
+    // НОВЫЕ ТАБЛИЦЫ
     // =========================================
+    
+    // --- site_pages (дерево страниц сайта) ---
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `site_pages` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `parent_id` int(11) DEFAULT NULL,
+            `slug` varchar(100) NOT NULL COMMENT 'Уникальный идентификатор страницы',
+            `title` varchar(255) NOT NULL COMMENT 'Заголовок страницы',
+            `content` longtext DEFAULT NULL COMMENT 'HTML-содержимое страницы',
+            `sort_order` int(11) NOT NULL DEFAULT 0,
+            `is_enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Страница включена',
+            `show_in_menu` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Показывать в меню',
+            `meta_title` varchar(255) DEFAULT NULL,
+            `meta_description` text DEFAULT NULL,
+            `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uk_slug` (`slug`),
+            KEY `idx_parent_id` (`parent_id`),
+            KEY `idx_sort_order` (`sort_order`),
+            KEY `idx_is_enabled` (`is_enabled`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    
+    // --- news_promotions (акции и новости) ---
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `news_promotions` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `type` enum('news','promotion') NOT NULL DEFAULT 'news' COMMENT 'Тип: новость или акция',
+            `title` varchar(500) NOT NULL,
+            `short_text` text DEFAULT NULL COMMENT 'Краткий текст для карточки',
+            `full_text` longtext DEFAULT NULL COMMENT 'Полный текст',
+            `image_url` varchar(1000) DEFAULT NULL,
+            `link_url` varchar(1000) DEFAULT NULL,
+            `date_from` date DEFAULT NULL COMMENT 'Дата начала акции',
+            `date_to` date DEFAULT NULL COMMENT 'Дата окончания акции',
+            `sort_order` int(11) NOT NULL DEFAULT 0,
+            `is_active` tinyint(1) NOT NULL DEFAULT 1,
+            `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_type` (`type`),
+            KEY `idx_is_active` (`is_active`),
+            KEY `idx_sort_order` (`sort_order`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    
+    // --- site_settings ---
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `site_settings` (
             `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -497,8 +553,8 @@ try {
     // =========================================
     $defaultSettings = [
         'catalog_view' => json_encode([
-            'default_view' => 'grid',        // grid | list
-            'grid_columns' => 3,              // 2 | 3 | 4
+            'default_view' => 'grid',
+            'grid_columns' => 3,
         ]),
         'chars_products' => json_encode([
             ['field' => 'dlina', 'label' => 'Длина', 'enabled' => true],
@@ -530,6 +586,22 @@ try {
             ['field' => 'country', 'label' => 'Страна', 'enabled' => true],
             ['field' => 'moroz', 'label' => 'Морозостойкий', 'enabled' => true],
         ]),
+        // Новые настройки
+        'site_branding' => json_encode([
+            'favicon' => '/icon/favicon.ico',
+            'site_logo' => '/img/logo.png',
+            'kiosk_logo' => '/img/logo.png',
+        ]),
+        'site_theme' => json_encode([
+            'default_theme' => 'light',
+            'allow_theme_switch' => true,
+        ]),
+        'discount_settings' => json_encode([
+            'show_discount_badge' => true,
+            'discount_label' => 'Скидка',
+            'sale_label' => 'Акция',
+            'new_label' => 'Новинка',
+        ]),
     ];
     
     foreach ($defaultSettings as $key => $value) {
@@ -538,6 +610,31 @@ try {
         if ((int)$stmt->fetchColumn() === 0) {
             $stmt = $pdo->prepare("INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?)");
             $stmt->execute([$key, $value]);
+        }
+    }
+    
+    // =========================================
+    // СТРАНИЦЫ ПО УМОЛЧАНИЮ (site_pages)
+    // =========================================
+    $defaultPages = [
+        ['slug' => 'home', 'title' => 'Главная', 'sort_order' => 0, 'show_in_menu' => 1],
+        ['slug' => 'catalog', 'title' => 'Каталог', 'sort_order' => 1, 'show_in_menu' => 1],
+        ['slug' => 'about', 'title' => 'О магазине', 'sort_order' => 2, 'show_in_menu' => 1],
+        ['slug' => 'contacts', 'title' => 'Контакты', 'sort_order' => 3, 'show_in_menu' => 1],
+        ['slug' => 'delivery', 'title' => 'Доставка', 'sort_order' => 4, 'show_in_menu' => 1],
+        ['slug' => 'pay', 'title' => 'Оплата', 'sort_order' => 5, 'show_in_menu' => 1],
+        ['slug' => 'stock', 'title' => 'Акции', 'sort_order' => 6, 'show_in_menu' => 1],
+        ['slug' => 'game-zone', 'title' => 'Игровая зона', 'sort_order' => 7, 'show_in_menu' => 1],
+        ['slug' => 'policy', 'title' => 'Политика конфиденциальности', 'sort_order' => 8, 'show_in_menu' => 0],
+        ['slug' => 'offer', 'title' => 'Публичная оферта', 'sort_order' => 9, 'show_in_menu' => 0],
+    ];
+    
+    foreach ($defaultPages as $page) {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM site_pages WHERE slug = ?");
+        $stmt->execute([$page['slug']]);
+        if ((int)$stmt->fetchColumn() === 0) {
+            $stmt = $pdo->prepare("INSERT INTO site_pages (slug, title, sort_order, show_in_menu, is_enabled) VALUES (?, ?, ?, ?, 1)");
+            $stmt->execute([$page['slug'], $page['title'], $page['sort_order'], $page['show_in_menu']]);
         }
     }
     
