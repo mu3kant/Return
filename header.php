@@ -392,6 +392,100 @@ body .page-content, body .main, body .wrapper, body .container {
     display: none;
 }
 
+/* === ПОДСКАЗКИ ПОИСКА (header) === */
+.hp-search-suggestions {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 8px;
+    width: 340px;
+    max-height: 420px;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: var(--hp-r);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    border: 2px solid var(--hp-surface);
+    z-index: 999;
+    display: none;
+    padding: 8px;
+}
+
+.hp-search-suggestions .hp-suggest-group {
+    padding: 6px 12px 4px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--hp-text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.hp-search-suggestions .hp-suggest-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--hp-rs);
+    cursor: pointer;
+    transition: background 0.15s;
+    text-decoration: none;
+    color: var(--hp-text);
+}
+
+.hp-search-suggestions .hp-suggest-item:hover {
+    background: var(--hp-surface);
+}
+
+.hp-search-suggestions .hp-suggest-item .hp-suggest-img {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: var(--hp-surface);
+}
+
+.hp-search-suggestions .hp-suggest-item .hp-suggest-icon {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hp-search-suggestions .hp-suggest-item .hp-suggest-text {
+    flex: 1;
+    font-weight: 600;
+    font-size: 0.9rem;
+    line-height: 1.2;
+}
+
+.hp-search-suggestions .hp-suggest-item .hp-suggest-price {
+    font-weight: 800;
+    color: var(--hp-brand);
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.hp-search-suggestions .hp-suggest-item .hp-suggest-source {
+    font-size: 0.7rem;
+    color: var(--hp-text2);
+    white-space: nowrap;
+}
+
+/* Мобильные подсказки */
+.hp-nav-mobile-search-bar .hp-search-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    width: auto;
+    margin-top: 4px;
+    border-radius: 0 0 var(--hp-r) var(--hp-r);
+    max-height: 360px;
+}
+
 /* === MOBILE ВЕРСИЯ === */
 @media (max-width: 960px) {
     .hp-nav-top-bar,
@@ -497,7 +591,7 @@ body .page-content, body .main, body .wrapper, body .container {
         height: 24px !important;
     }
 
-    /* Мобильная строка поиска (выезжает сверху) */
+    /* Мобильная строка поиска (выезжает сверх��) */
     .hp-nav-mobile-search-bar {
         position: fixed !important;
         top: 0 !important;
@@ -858,6 +952,8 @@ body .page-content, body .main, body .wrapper, body .container {
                             <line x1="6" y1="6" x2="18" y2="18"></line>
                         </svg>
                     </button>
+                    <!-- Подсказки для десктопного поиска -->
+                    <div class="hp-search-suggestions" id="hpDesktopSuggestions"></div>
                 </div>
                 <button type="button" class="hp-nav-search-btn" id="hpSearchBtn" aria-label="Открыть поиск">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -928,6 +1024,8 @@ body .page-content, body .main, body .wrapper, body .container {
                 <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
         </button>
+        <!-- Подсказки для мобильного поиска -->
+        <div class="hp-search-suggestions" id="hpMobileSuggestions"></div>
     </div>
 
     <div class="hp-nav-overlay-area" id="hp-overlay"></div>
@@ -1169,6 +1267,7 @@ body .page-content, body .main, body .wrapper, body .container {
         if (!searchBar || !searchOverlay) return;
         searchBar.classList.remove('is-open');
         searchOverlay.classList.remove('is-visible');
+        hideDesktopSuggestions();
         if (headerSearchInput) headerSearchInput.blur();
     }
 
@@ -1210,6 +1309,7 @@ body .page-content, body .main, body .wrapper, body .container {
     function closeMobileSearch() {
         if (!mobileSearchBar) return;
         mobileSearchBar.classList.remove('is-open');
+        hideMobileSuggestions();
         if (mobileSearchInput) mobileSearchInput.blur();
     }
 
@@ -1235,6 +1335,7 @@ body .page-content, body .main, body .wrapper, body .container {
     if (headerSearchInput) {
         headerSearchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
+                hideDesktopSuggestions();
                 doSearch(headerSearchInput);
             }
         });
@@ -1243,6 +1344,7 @@ body .page-content, body .main, body .wrapper, body .container {
     if (mobileSearchInput) {
         mobileSearchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
+                hideMobileSuggestions();
                 closeMobileSearch();
                 doSearch(mobileSearchInput);
             }
@@ -1254,6 +1356,169 @@ body .page-content, body .main, body .wrapper, body .container {
         if (e.key === 'Escape') {
             closeDesktopSearch();
             closeMobileSearch();
+        }
+    });
+
+    // =============================================
+    // ПОДСКАЗКИ ПОИСКА (автодополнение)
+    // =============================================
+    const desktopSuggestions = document.getElementById('hpDesktopSuggestions');
+    const mobileSuggestions = document.getElementById('hpMobileSuggestions');
+    let hpSuggestTimer = null;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function renderHpSuggestions(suggestions, container) {
+        if (!container) return;
+        let html = '';
+        let currentType = '';
+
+        suggestions.forEach(s => {
+            const typeLabel = s.type === 'category' ? '📁 Категории' : '🛍️ Товары';
+            if (s.type !== currentType) {
+                currentType = s.type;
+                html += '<div class="hp-suggest-group">' + typeLabel + '</div>';
+            }
+
+            if (s.type === 'category') {
+                html += '<div class="hp-suggest-item hp-suggest-cat" data-source="' + escapeHtml(s.source) + '" data-cat-id="' + s.id + '">' +
+                    '<span class="hp-suggest-icon">📁</span>' +
+                    '<span class="hp-suggest-text">' + escapeHtml(s.name) + '</span>' +
+                    '<span class="hp-suggest-source">' + escapeHtml(s.sourceLabel) + '</span>' +
+                    '</div>';
+            } else {
+                const img = s.image
+                    ? '<img src="' + escapeHtml(s.image) + '" alt="" class="hp-suggest-img">'
+                    : '<span class="hp-suggest-icon">📦</span>';
+                html += '<div class="hp-suggest-item hp-suggest-prod" data-source="' + escapeHtml(s.source) + '" data-prod-id="' + s.id + '">' +
+                    img +
+                    '<span class="hp-suggest-text">' + escapeHtml(s.label) + '</span>' +
+                    '<span class="hp-suggest-price">' + (s.price_formatted || '') + '</span>' +
+                    '</div>';
+            }
+        });
+
+        container.innerHTML = html;
+        container.style.display = 'block';
+    }
+
+    function hideDesktopSuggestions() {
+        if (desktopSuggestions) desktopSuggestions.style.display = 'none';
+    }
+
+    function hideMobileSuggestions() {
+        if (mobileSuggestions) mobileSuggestions.style.display = 'none';
+    }
+
+    function fetchHpSuggestions(query, container) {
+        if (query.length < 2) {
+            container.style.display = 'none';
+            return;
+        }
+
+        fetch('/kiosk/api.php?action=search_suggestions&q=' + encodeURIComponent(query))
+            .then(r => r.json())
+            .then(data => {
+                if (data.success && data.suggestions && data.suggestions.length > 0) {
+                    renderHpSuggestions(data.suggestions, container);
+                } else {
+                    container.style.display = 'none';
+                }
+            })
+            .catch(() => { container.style.display = 'none'; });
+    }
+
+    // Десктопные подсказки
+    if (headerSearchInput && desktopSuggestions) {
+        headerSearchInput.addEventListener('input', function() {
+            const val = this.value.trim();
+            if (hpSuggestTimer) clearTimeout(hpSuggestTimer);
+            if (val.length >= 2) {
+                hpSuggestTimer = setTimeout(function() {
+                    fetchHpSuggestions(val, desktopSuggestions);
+                }, 200);
+            } else {
+                desktopSuggestions.style.display = 'none';
+            }
+        });
+
+        headerSearchInput.addEventListener('blur', function() {
+            setTimeout(hideDesktopSuggestions, 200);
+        });
+
+        headerSearchInput.addEventListener('focus', function() {
+            if (this.value.trim().length >= 2) {
+                fetchHpSuggestions(this.value.trim(), desktopSuggestions);
+            }
+        });
+    }
+
+    // Мобильные подсказки
+    if (mobileSearchInput && mobileSuggestions) {
+        mobileSearchInput.addEventListener('input', function() {
+            const val = this.value.trim();
+            if (hpSuggestTimer) clearTimeout(hpSuggestTimer);
+            if (val.length >= 2) {
+                hpSuggestTimer = setTimeout(function() {
+                    fetchHpSuggestions(val, mobileSuggestions);
+                }, 200);
+            } else {
+                mobileSuggestions.style.display = 'none';
+            }
+        });
+
+        mobileSearchInput.addEventListener('blur', function() {
+            setTimeout(hideMobileSuggestions, 200);
+        });
+
+        mobileSearchInput.addEventListener('focus', function() {
+            if (this.value.trim().length >= 2) {
+                fetchHpSuggestions(this.value.trim(), mobileSuggestions);
+            }
+        });
+    }
+
+    // Клик по подсказкам (делегирование)
+    document.addEventListener('click', function(e) {
+        const catItem = e.target.closest('.hp-suggest-cat');
+        const prodItem = e.target.closest('.hp-suggest-prod');
+
+        if (catItem) {
+            const source = catItem.dataset.source;
+            const catId = parseInt(catItem.dataset.catId);
+            const catName = catItem.querySelector('.hp-suggest-text').textContent;
+            const names = {
+                'products': '📦 Товары для предзаказа',
+                'products_instock': '✅ Товары в наличии',
+                'products_digital': '💻 Цифровые товары',
+            };
+            hideDesktopSuggestions();
+            hideMobileSuggestions();
+            closeDesktopSearch();
+            closeMobileSearch();
+            window.location.href = '/catalog/order?cat=' + catId + '&source=' + source;
+            return;
+        }
+
+        if (prodItem) {
+            const prodId = parseInt(prodItem.dataset.prodId);
+            hideDesktopSuggestions();
+            hideMobileSuggestions();
+            closeDesktopSearch();
+            closeMobileSearch();
+            // Открываем попап товара — используем существующий механизм
+            const link = document.querySelector('.card-image-link[data-product-id="' + prodId + '"]');
+            if (link) {
+                link.click();
+            } else {
+                // Если не на странице каталога — переходим на страницу каталога с поиском
+                window.location.href = '/catalog/order?search=id:' + prodId;
+            }
         }
     });
 })();

@@ -45,13 +45,15 @@ if ($searchQuery !== '') {
     $searchLower = mb_strtolower($searchQuery);
     $startLike = $searchLower . '%';
     $wordLike = '% ' . $searchLower . '%';
+    $anywhereLike = '%' . $searchLower . '%';
     
     $orderSQL = "ORDER BY 
         CASE 
             WHEN LOWER(title) = ? THEN 0
             WHEN LOWER(title) LIKE ? THEN 1
             WHEN LOWER(title) LIKE ? THEN 2
-            ELSE 3
+            WHEN LOWER(title) LIKE ? THEN 3
+            ELSE 4
         END, id DESC";
     
     $countStmt = $pdo->prepare("SELECT COUNT(*) FROM products $whereSQL");
@@ -64,7 +66,7 @@ if ($searchQuery !== '') {
     if ($totalProducts > 0) {
         $sql = "SELECT id, title, article, art, price, dlina, shirina, vysota, brand_name, country_name, art_full, moroz, description, img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 FROM products $whereSQL $orderSQL LIMIT ? OFFSET ?";
         $prodStmt = $pdo->prepare($sql);
-        $params = array_merge($whereParams, [$searchLower, $startLike, $wordLike, $limit, $offset]);
+        $params = array_merge($whereParams, [$searchLower, $startLike, $wordLike, $anywhereLike, $limit, $offset]);
         $prodStmt->execute($params);
         $products = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -328,7 +330,7 @@ function buildFilterUrl($params = []) {
                                 </a>
                             </div>
                             <div class="list-info">
-                                <h3 class="list-title"><a href="#" class="list-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></a></h3>
+                                <h3 class="list-title"><a href="#" class="list-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></a></h3>
                                 <?php if (!empty($p['article'])): ?><span class="list-sku">Арт: <?= htmlspecialchars($p['article'], ENT_QUOTES) ?></span><?php endif; ?>
                                 <?php if (!empty($p['art'])): ?><span class="list-sku" style="color:#e67e22;">Арт: <?= htmlspecialchars($p['art'], ENT_QUOTES) ?></span><?php endif; ?>
                                 <div class="list-meta-block">
@@ -371,7 +373,7 @@ function buildFilterUrl($params = []) {
                     for ($i = $start; $i <= $end; $i++):
                         if ($i === $page): ?><span class="pagination-link pagination-current"><?= $i ?></span><?php else: ?><a href="?<?= $baseQuery ?>page=<?= $i ?>" class="pagination-link"><?= $i ?></a><?php endif;
                     endfor;
-                    if ($end < $totalPages) { if ($end < $totalPages - 1) echo '<span class="pagination-ellipsis">…</span>'; echo '<a href="?' . $baseQuery . 'page=' . $totalPages . '" class="pagination-link">' . $totalPages . '</a>'; } ?>
+                    if ($end < $totalPages) { if ($end < $totalPages - 1) echo '<span class="pagination-ellipsis">…</span>'; echo '<a href="?' . $baseQuery . 'page=' . $totalPages . '\" class="pagination-link">' . $totalPages . '</a>'; } ?>
                     <?php if ($page < $totalPages): ?><a href="?<?= $baseQuery ?>page=<?= $page + 1 ?>" class="pagination-link pagination-next" aria-label="Следующая страница"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></a><?php else: ?><span class="pagination-link pagination-disabled"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></span><?php endif; ?>
                 </nav>
                 <?php endif; ?>
