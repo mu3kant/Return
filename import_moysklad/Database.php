@@ -178,6 +178,27 @@ class InstockDatabase
     }
 
     /**
+     * Удалить товар по external_id.
+     * Используется, когда в файле остатков пришло нулевое количество.
+     *
+     * @param string $externalId Внешний код товара
+     * @return bool true если товар был найден и удалён
+     */
+    public function deleteProductByExternalId(string $externalId): bool
+    {
+        $existingId = $this->getProductByExternalId($externalId);
+        if (!$existingId) {
+            return false;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "DELETE FROM {$this->productsTable} WHERE id = ?"
+        );
+        $stmt->execute([$existingId]);
+        return true;
+    }
+
+    /**
      * Обновить изображения товара (img_1 ... img_8)
      * 
      * @param int $productId ID товара

@@ -21,10 +21,14 @@
  * Цены могут быть как внутри товара, так и в ПакетПредложений.
  * 
  * ВАЖНО: МойСклад присылает два файла:
- *   1. import.xml (cml_good) — каталог: категории, товары, свойства, картинки
+ *   1. import.xml (cml_good) — каталог: категории, товары, свойст��а, картинки
  *   2. offers.xml (cml_stock) — предложения: цены, остатки
  * ID товаров в обоих файлах ОДИНАКОВЫЕ (могут быть как base64, так и числовые).
  * Поиск в БД ведётся по оригинальному ID как есть, без декодирования.
+ * 
+ * ВАЖНО: Если в файле остатков (offers.xml) количество товара равно 0,
+ * такой товар УДАЛЯЕТСЯ из БД. Это позволяет синхронизировать наличие
+ * с МойСклад — товары с нулевым остатком не должны отображаться на сайте.
  */
 
 class CmlParser
@@ -49,8 +53,8 @@ class CmlParser
      */
     private function stripNamespaces(string $xmlString): string
     {
-        // Удаляем xmlns="..." и xmlns:префикс="..."
-        return preg_replace('/\s+xmlns[^=]*=\s*["\'][^"\']*["\']/i', '', $xmlString);
+        // Удаляем xmlns=\"...\" и xmlns:префикс=\"...\"
+        return preg_replace('/\\s+xmlns[^=]*=\\s*[\"\\'][^\"\\']*[\"\\']/i', '', $xmlString);
     }
 
     /**
@@ -444,12 +448,12 @@ class CmlParser
                     $price = (float)str_replace(',', '.', (string)$productPrices[0]);
                 }
             }
-            // Вариант 3: <Цена><Представление> — парсим число из строки вида "540 руб."
+            // Вариант 3: <Цена><Представление> — парсим число из строки вида \"540 руб.\"
             if ($price == 0) {
                 $productPrices = $product->xpath('Цена/Представление');
                 if (!empty($productPrices)) {
                     $priceStr = (string)$productPrices[0];
-                    if (preg_match('/(\d+[\.]?\d*)/', $priceStr, $m)) {
+                    if (preg_match('/(\\d+[\\.]?\\d*)/', $priceStr, $m)) {
                         $price = (float)str_replace(',', '.', $m[1]);
                     }
                 }
@@ -459,7 +463,7 @@ class CmlParser
                 $productPrices = $product->xpath('Цены/Цена/Представление');
                 if (!empty($productPrices)) {
                     $priceStr = (string)$productPrices[0];
-                    if (preg_match('/(\d+[\.]?\d*)/', $priceStr, $m)) {
+                    if (preg_match('/(\\d+[\\.]?\\d*)/', $priceStr, $m)) {
                         $price = (float)str_replace(',', '.', $m[1]);
                     }
                 }
@@ -477,7 +481,7 @@ class CmlParser
             }
 
             // Артикул из XML сохраняем и в article, и в art_full
-            // (art_full может быть перезаписан из свойства "артикул полный", если есть)
+            // (art_full может быть перезаписан из свойства \"артикул полный\", если есть)
             $artFull = $article;
             if (!empty($properties['art_full'])) {
                 $artFull = $properties['art_full'];
@@ -686,6 +690,10 @@ class CmlParser
      * ВАЖНО: ID товаров в предложениях совпадают с ID в каталоге.
      * Поиск в БД ведётся по оригинальному ID как есть.
      * 
+     * ВАЖНО: Если количество товара равно 0, товар УДАЛЯЕТСЯ из БД.
+     * Это позволяет синхронизировать наличие с МойСклад — товары
+     * с нулевым остатком не должны отображаться на сайте.
+     * 
      * Структура XML:
      *   <Предложение>
      *     <Ид>bQSvUknbhYLXP06wPyqJa3</Ид>
@@ -727,12 +735,22 @@ class CmlParser
                 $quantity = (float)str_replace(',', '.', $qtyStr);
             }
 
-            // Обновляем только цену и количество (не затрагивая другие поля)
-            $updated = $this->db->updateProductPriceAndQuantity($externalId, $price, $quantity);
-            if ($updated) {
-                $this->log[] = "Предложение: {$externalId} — цена {$price} руб., остаток {$quantity}";
+            // Если количество равно 0 — удаляем товар из БД
+            if ($quantity <= 0) {
+                $deleted = $this->db->deleteProductByExternalId($externalId);
+                if ($deleted) {
+                    $this->log[] = "Предложение: {$externalId} — остаток 0, товар удалён";
+                } else {
+                    $this->log[] = "Предложение: {$externalId} — остаток 0, товар не найден в БД";
+                }
             } else {
-                $this->log[] = "Предложение: {$externalId} — товар не найден в каталоге, пропускаем";
+                // Обновляем только цену и количество (не затрагивая другие поля)
+                $updated = $this->db->updateProductPriceAndQuantity($externalId, $price, $quantity);
+                if ($updated) {
+                    $this->log[] = "Предложение: {$externalId} — цена {$price} руб., остаток {$quantity}";
+                } else {
+                    $this->log[] = "Предложение: {$externalId} — товар не найден в каталоге, пропускаем";
+                }
             }
 
             $this->processedProductIds[] = $externalId;
@@ -804,7 +822,7 @@ class CmlParser
                 continue;
             }
 
-            // Находим товар в БД по оригин��льному ID (как в XML)
+            // Находим товар в БД по оригинальному ID (как в XML)
             $productData = $this->db->getProductByExternalIdFull($externalId);
             if (!$productData) {
                 $this->log[] = "Картинка: товар {$externalId} не найден, пропускаем";
