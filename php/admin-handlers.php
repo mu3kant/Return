@@ -1,7 +1,7 @@
 <?php
 /**
  * php/admin-handlers.php — API для админ-панели
- * CRUD товаров, категорий, запуск импорта
+ * CRUD товаров, категорий, запуск импорта, настройки сайта
  */
 
 session_start();
@@ -57,7 +57,7 @@ if ($action === 'get_products') {
     $countStmt->execute($params);
     $total = (int)$countStmt->fetchColumn();
     
-    $stmt = $pdo->prepare("SELECT id, art, title, article, price, zakup, count, category_id, brand_name, country_name, img_1, created_at FROM products $whereSQL ORDER BY id DESC LIMIT ? OFFSET ?");
+    $stmt = $pdo->prepare("SELECT id, art, title, article, price, zakup, count, category_id, brand_name, country_name, discount_type, discount_value, is_sale, is_new, img_1, created_at FROM products $whereSQL ORDER BY id DESC LIMIT ? OFFSET ?");
     $stmt->execute(array_merge($params, [$limit, $offset]));
     $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
@@ -95,6 +95,10 @@ if ($action === 'save_product') {
         'shirina' => $_POST['shirina'] ?? '',
         'vysota' => $_POST['vysota'] ?? '',
         'moroz' => (int)($_POST['moroz'] ?? 0),
+        'discount_type' => $_POST['discount_type'] ?? null,
+        'discount_value' => (float)($_POST['discount_value'] ?? 0),
+        'is_sale' => (int)($_POST['is_sale'] ?? 0),
+        'is_new' => (int)($_POST['is_new'] ?? 0),
         'img_1' => $_POST['img_1'] ?? '',
         'img_2' => $_POST['img_2'] ?? '',
         'img_3' => $_POST['img_3'] ?? '',
@@ -141,6 +145,104 @@ if ($action === 'delete_product') {
 }
 
 // =========================================
+// МАССОВОЕ РЕДАКТИРОВАНИЕ ТОВАРОВ
+// =========================================
+
+if ($action === 'mass_edit_products') {
+    $productIds = isset($_POST['product_ids']) ? json_decode($_POST['product_ids'], true) : [];
+    $discountType = $_POST['discount_type'] ?? null;
+    $discountValue = (float)($_POST['discount_value'] ?? 0);
+    $isSale = (int)($_POST['is_sale'] ?? -1);
+    $isNew = (int)($_POST['is_new'] ?? -1);
+    
+    if (empty($productIds)) {
+        echo json_encode(['success' => false, 'message' => 'Не выбраны товары']);
+        exit;
+    }
+    
+    $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+    $sets = [];
+    $params = [];
+    
+    if ($discountType !== null) {
+        $sets[] = "discount_type = ?";
+        $params[] = $discountType ?: null;
+        $sets[] = "discount_value = ?";
+        $params[] = $discountValue;
+    }
+    if ($isSale >= 0) {
+        $sets[] = "is_sale = ?";
+        $params[] = $isSale;
+    }
+    if ($isNew >= 0) {
+        $sets[] = "is_new = ?";
+        $params[] = $isNew;
+    }
+    
+    if (empty($sets)) {
+        echo json_encode(['success' => false, 'message' => 'Нет полей для обновления']);
+        exit;
+    }
+    
+    try {
+        $sql = "UPDATE products SET " . implode(', ', $sets) . " WHERE id IN ($placeholders)";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(array_merge($params, $productIds));
+        echo json_encode(['success' => true, 'affected' => $stmt->rowCount()]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'mass_edit_products_instock') {
+    $productIds = isset($_POST['product_ids']) ? json_decode($_POST['product_ids'], true) : [];
+    $discountType = $_POST['discount_type'] ?? null;
+    $discountValue = (float)($_POST['discount_value'] ?? 0);
+    $isSale = (int)($_POST['is_sale'] ?? -1);
+    $isNew = (int)($_POST['is_new'] ?? -1);
+    
+    if (empty($productIds)) {
+        echo json_encode(['success' => false, 'message' => 'Не выбраны товары']);
+        exit;
+    }
+    
+    $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+    $sets = [];
+    $params = [];
+    
+    if ($discountType !== null) {
+        $sets[] = "discount_type = ?";
+        $params[] = $discountType ?: null;
+        $sets[] = "discount_value = ?";
+        $params[] = $discountValue;
+    }
+    if ($isSale >= 0) {
+        $sets[] = "is_sale = ?";
+        $params[] = $isSale;
+    }
+    if ($isNew >= 0) {
+        $sets[] = "is_new = ?";
+        $params[] = $isNew;
+    }
+    
+    if (empty($sets)) {
+        echo json_encode(['success' => false, 'message' => 'Нет полей для обновления']);
+        exit;
+    }
+    
+    try {
+        $sql = "UPDATE products_instock SET " . implode(', ', $sets) . " WHERE id IN ($placeholders)";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(array_merge($params, $productIds));
+        echo json_encode(['success' => true, 'affected' => $stmt->rowCount()]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+    exit;
+}
+
+// =========================================
 // ТОВАРЫ В НАЛИЧИИ (МойСклад) — CRUD
 // =========================================
 
@@ -170,7 +272,7 @@ if ($action === 'get_products_instock') {
     $countStmt->execute($params);
     $total = (int)$countStmt->fetchColumn();
     
-    $stmt = $pdo->prepare("SELECT id, external_id, art, title, article, price, quantity, category_id, brand_name, country_name, img_1, created_at FROM products_instock $whereSQL ORDER BY id DESC LIMIT ? OFFSET ?");
+    $stmt = $pdo->prepare("SELECT id, external_id, art, title, article, price, quantity, category_id, brand_name, country_name, discount_type, discount_value, is_sale, is_new, img_1, created_at FROM products_instock $whereSQL ORDER BY id DESC LIMIT ? OFFSET ?");
     $stmt->execute(array_merge($params, [$limit, $offset]));
     $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
@@ -208,6 +310,10 @@ if ($action === 'save_product_instock') {
         'shirina' => $_POST['shirina'] ?? '',
         'vysota' => $_POST['vysota'] ?? '',
         'moroz' => (int)($_POST['moroz'] ?? 0),
+        'discount_type' => $_POST['discount_type'] ?? null,
+        'discount_value' => (float)($_POST['discount_value'] ?? 0),
+        'is_sale' => (int)($_POST['is_sale'] ?? 0),
+        'is_new' => (int)($_POST['is_new'] ?? 0),
         'img_1' => $_POST['img_1'] ?? '',
         'img_2' => $_POST['img_2'] ?? '',
         'img_3' => $_POST['img_3'] ?? '',
@@ -292,11 +398,8 @@ if ($action === 'delete_category') {
     $id = (int)($_POST['id'] ?? 0);
     if (!$id) { echo json_encode(['success' => false]); exit; }
     
-    // Сначала обнуляем parent_id у дочерних
     $pdo->prepare("UPDATE categories SET parent_id = NULL WHERE parent_id = ?")->execute([$id]);
-    // Обнуляем category_id у товаров
     $pdo->prepare("UPDATE products SET category_id = NULL WHERE category_id = ?")->execute([$id]);
-    // Удаляем
     $stmt = $pdo->prepare("DELETE FROM categories WHERE id = ?");
     $stmt->execute([$id]);
     echo json_encode(['success' => true]);
@@ -378,7 +481,7 @@ if ($action === 'get_products_digital') {
     $countStmt->execute($params);
     $total = (int)$countStmt->fetchColumn();
     
-    $stmt = $pdo->prepare("SELECT id, title, price, old_price, category_id, img, is_active, sort_order, created_at FROM products_digital $whereSQL ORDER BY sort_order ASC, id DESC LIMIT ? OFFSET ?");
+    $stmt = $pdo->prepare("SELECT id, title, price, old_price, category_id, img, is_active, sort_order, discount_type, discount_value, is_sale, is_new, created_at FROM products_digital $whereSQL ORDER BY sort_order ASC, id DESC LIMIT ? OFFSET ?");
     $stmt->execute(array_merge($params, [$limit, $offset]));
     $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
@@ -410,6 +513,10 @@ if ($action === 'save_product_digital') {
         'img' => $_POST['img'] ?? '',
         'is_active' => (int)($_POST['is_active'] ?? 1),
         'sort_order' => (int)($_POST['sort_order'] ?? 0),
+        'discount_type' => $_POST['discount_type'] ?? null,
+        'discount_value' => (float)($_POST['discount_value'] ?? 0),
+        'is_sale' => (int)($_POST['is_sale'] ?? 0),
+        'is_new' => (int)($_POST['is_new'] ?? 0),
     ];
     
     try {
@@ -501,14 +608,10 @@ if ($action === 'delete_category_digital') {
 if ($action === 'run_import_ural') {
     try {
         $scriptPath = __DIR__ . '/../import_ural_toys/import_to_db.php';
-        
-        // Запускаем в фоне
         $output = [];
         $returnVar = 0;
         exec("php " . escapeshellarg($scriptPath) . " 2>&1", $output, $returnVar);
-        
         $result = implode("\n", $output);
-        
         echo json_encode([
             'success' => $returnVar === 0,
             'output' => $result,
@@ -522,9 +625,7 @@ if ($action === 'run_import_ural') {
 
 if ($action === 'run_import_moysklad') {
     try {
-        // Проверяем, доступен ли обработчик
         $importUrl = rtrim((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . '/import_moysklad/index.php', '/');
-        
         echo json_encode([
             'success' => true,
             'message' => 'Импорт МойСклад запускается автоматически при выгрузке из МойСклада. URL для настройки: ' . $importUrl,
@@ -542,21 +643,14 @@ if ($action === 'run_import_moysklad') {
 
 if ($action === 'get_import_stats') {
     $stats = [];
-    
-    // Урал Тойз
     $stats['ural_products'] = (int)$pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
     $stats['ural_categories'] = (int)$pdo->query("SELECT COUNT(*) FROM categories")->fetchColumn();
     $stats['ural_last_import'] = $pdo->query("SELECT MAX(created_at) FROM products")->fetchColumn();
-    
-    // МойСклад
     $stats['moysklad_products'] = (int)$pdo->query("SELECT COUNT(*) FROM products_instock")->fetchColumn();
     $stats['moysklad_categories'] = (int)$pdo->query("SELECT COUNT(*) FROM categories_instock")->fetchColumn();
     $stats['moysklad_last_import'] = $pdo->query("SELECT MAX(created_at) FROM products_instock")->fetchColumn();
-    
-    // Цифровые товары
     $stats['digital_products'] = (int)$pdo->query("SELECT COUNT(*) FROM products_digital")->fetchColumn();
     $stats['digital_categories'] = (int)$pdo->query("SELECT COUNT(*) FROM categories_digital")->fetchColumn();
-    
     echo json_encode(['success' => true, 'stats' => $stats]);
     exit;
 }
@@ -606,10 +700,6 @@ if ($action === 'delete_kiosk_slide') {
     exit;
 }
 
-// =========================================
-// ЗАГРУЗКА ИЗОБРАЖЕНИЯ ДЛЯ СЛАЙДА КИОСКА
-// =========================================
-
 if ($action === 'upload_kiosk_slide_image') {
     if (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
         echo json_encode(['success' => false, 'message' => 'Ошибка загрузки файла']);
@@ -638,7 +728,6 @@ if ($action === 'upload_kiosk_slide_image') {
         $scheme = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'];
         $url = $scheme . '://' . $host . '/kiosk/slide/img/' . $filename;
-        
         echo json_encode(['success' => true, 'url' => $url, 'filename' => $filename]);
     } else {
         echo json_encode(['success' => false, 'message' => 'Ошибка сохранения файла']);
@@ -676,6 +765,220 @@ if ($action === 'save_site_settings') {
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
+    exit;
+}
+
+// =========================================
+// СЛАЙДЕР ГЛАВ��ОЙ СТРАНИЦЫ (home_slider)
+// =========================================
+
+if ($action === 'get_home_slides') {
+    $stmt = $pdo->query("SELECT id, image_url, link_url, title, subtitle, sort_order, is_active, created_at FROM home_slider ORDER BY sort_order ASC, id ASC");
+    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    echo json_encode(['success' => true, 'items' => $items]);
+    exit;
+}
+
+if ($action === 'save_home_slide') {
+    $id = (int)($_POST['id'] ?? 0);
+    $imageUrl = $_POST['image_url'] ?? '';
+    $linkUrl = $_POST['link_url'] ?? '';
+    $title = $_POST['title'] ?? '';
+    $subtitle = $_POST['subtitle'] ?? '';
+    $sortOrder = (int)($_POST['sort_order'] ?? 0);
+    $isActive = (int)($_POST['is_active'] ?? 1);
+    
+    if (!$imageUrl) { echo json_encode(['success' => false, 'message' => 'URL изображения обязателен']); exit; }
+    
+    try {
+        if ($id > 0) {
+            $stmt = $pdo->prepare("UPDATE home_slider SET image_url = ?, link_url = ?, title = ?, subtitle = ?, sort_order = ?, is_active = ? WHERE id = ?");
+            $stmt->execute([$imageUrl, $linkUrl, $title, $subtitle, $sortOrder, $isActive, $id]);
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO home_slider (image_url, link_url, title, subtitle, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$imageUrl, $linkUrl, $title, $subtitle, $sortOrder, $isActive]);
+            $id = (int)$pdo->lastInsertId();
+        }
+        echo json_encode(['success' => true, 'id' => $id]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'delete_home_slide') {
+    $id = (int)($_POST['id'] ?? 0);
+    if (!$id) { echo json_encode(['success' => false]); exit; }
+    
+    $stmt = $pdo->prepare("DELETE FROM home_slider WHERE id = ?");
+    $stmt->execute([$id]);
+    echo json_encode(['success' => true]);
+    exit;
+}
+
+// =========================================
+// СТРАНИЦЫ САЙТА (site_pages)
+// =========================================
+
+if ($action === 'get_site_pages') {
+    $stmt = $pdo->query("SELECT id, parent_id, slug, title, sort_order, is_enabled, show_in_menu FROM site_pages ORDER BY sort_order ASC, title ASC");
+    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    echo json_encode(['success' => true, 'items' => $items]);
+    exit;
+}
+
+if ($action === 'save_site_page') {
+    $id = (int)($_POST['id'] ?? 0);
+    $slug = $_POST['slug'] ?? '';
+    $title = $_POST['title'] ?? '';
+    $parentId = !empty($_POST['parent_id']) ? (int)$_POST['parent_id'] : null;
+    $sortOrder = (int)($_POST['sort_order'] ?? 0);
+    $isEnabled = (int)($_POST['is_enabled'] ?? 1);
+    $showInMenu = (int)($_POST['show_in_menu'] ?? 1);
+    $content = $_POST['content'] ?? '';
+    $metaTitle = $_POST['meta_title'] ?? '';
+    $metaDescription = $_POST['meta_description'] ?? '';
+    
+    if (!$slug || !$title) { echo json_encode(['success' => false, 'message' => 'Slug и название обязательны']); exit; }
+    
+    try {
+        if ($id > 0) {
+            $stmt = $pdo->prepare("UPDATE site_pages SET slug = ?, title = ?, parent_id = ?, sort_order = ?, is_enabled = ?, show_in_menu = ?, content = ?, meta_title = ?, meta_description = ? WHERE id = ?");
+            $stmt->execute([$slug, $title, $parentId, $sortOrder, $isEnabled, $showInMenu, $content, $metaTitle, $metaDescription, $id]);
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO site_pages (slug, title, parent_id, sort_order, is_enabled, show_in_menu, content, meta_title, meta_description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$slug, $title, $parentId, $sortOrder, $isEnabled, $showInMenu, $content, $metaTitle, $metaDescription]);
+            $id = (int)$pdo->lastInsertId();
+        }
+        echo json_encode(['success' => true, 'id' => $id]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'delete_site_page') {
+    $id = (int)($_POST['id'] ?? 0);
+    if (!$id) { echo json_encode(['success' => false]); exit; }
+    
+    $pdo->prepare("UPDATE site_pages SET parent_id = NULL WHERE parent_id = ?")->execute([$id]);
+    $stmt = $pdo->prepare("DELETE FROM site_pages WHERE id = ?");
+    $stmt->execute([$id]);
+    echo json_encode(['success' => true]);
+    exit;
+}
+
+// =========================================
+// НОВОСТИ И АКЦИИ (news_promotions)
+// =========================================
+
+if ($action === 'get_news_promotions') {
+    $type = $_GET['type'] ?? '';
+    $where = '';
+    $params = [];
+    if ($type === 'news' || $type === 'promotion') {
+        $where = "WHERE type = ?";
+        $params[] = $type;
+    }
+    $stmt = $pdo->prepare("SELECT id, type, title, short_text, image_url, link_url, date_from, date_to, sort_order, is_active, created_at FROM news_promotions $where ORDER BY sort_order ASC, created_at DESC");
+    $stmt->execute($params);
+    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    echo json_encode(['success' => true, 'items' => $items]);
+    exit;
+}
+
+if ($action === 'save_news_promotion') {
+    $id = (int)($_POST['id'] ?? 0);
+    $type = $_POST['type'] ?? 'news';
+    $title = $_POST['title'] ?? '';
+    $shortText = $_POST['short_text'] ?? '';
+    $fullText = $_POST['full_text'] ?? '';
+    $imageUrl = $_POST['image_url'] ?? '';
+    $linkUrl = $_POST['link_url'] ?? '';
+    $dateFrom = $_POST['date_from'] ?? null;
+    $dateTo = $_POST['date_to'] ?? null;
+    $sortOrder = (int)($_POST['sort_order'] ?? 0);
+    $isActive = (int)($_POST['is_active'] ?? 1);
+    
+    if (!$title) { echo json_encode(['success' => false, 'message' => 'Название обязательно']); exit; }
+    
+    try {
+        if ($id > 0) {
+            $stmt = $pdo->prepare("UPDATE news_promotions SET type = ?, title = ?, short_text = ?, full_text = ?, image_url = ?, link_url = ?, date_from = ?, date_to = ?, sort_order = ?, is_active = ? WHERE id = ?");
+            $stmt->execute([$type, $title, $shortText, $fullText, $imageUrl, $linkUrl, $dateFrom, $dateTo, $sortOrder, $isActive, $id]);
+        } else {
+            $stmt = $pdo->prepare("INSERT INTO news_promotions (type, title, short_text, full_text, image_url, link_url, date_from, date_to, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$type, $title, $shortText, $fullText, $imageUrl, $linkUrl, $dateFrom, $dateTo, $sortOrder, $isActive]);
+            $id = (int)$pdo->lastInsertId();
+        }
+        echo json_encode(['success' => true, 'id' => $id]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'delete_news_promotion') {
+    $id = (int)($_POST['id'] ?? 0);
+    if (!$id) { echo json_encode(['success' => false]); exit; }
+    
+    $stmt = $pdo->prepare("DELETE FROM news_promotions WHERE id = ?");
+    $stmt->execute([$id]);
+    echo json_encode(['success' => true]);
+    exit;
+}
+
+// =========================================
+// СТАТИСТИКА
+// =========================================
+
+if ($action === 'get_stats') {
+    $period = $_GET['period'] ?? 'day';
+    $fromDate = $_GET['from'] ?? date('Y-m-d', strtotime('-30 days'));
+    $toDate = $_GET['to'] ?? date('Y-m-d');
+    
+    $stats = [];
+    
+    // Посещения по периодам
+    switch ($period) {
+        case 'hour':
+            $dateFormat = "DATE_FORMAT(visited_at, '%Y-%m-%d %H:00')";
+            break;
+        case 'day':
+            $dateFormat = "DATE(visited_at)";
+            break;
+        case 'week':
+            $dateFormat = "DATE_FORMAT(visited_at, '%Y-%u')";
+            break;
+        case 'month':
+            $dateFormat = "DATE_FORMAT(visited_at, '%Y-%m')";
+            break;
+        default:
+            $dateFormat = "DATE(visited_at)";
+    }
+    
+    $stmt = $pdo->prepare("SELECT $dateFormat as period_label, COUNT(*) as count FROM admin_visits WHERE DATE(visited_at) >= ? AND DATE(visited_at) <= ? GROUP BY period_label ORDER BY period_label ASC");
+    $stmt->execute([$fromDate, $toDate]);
+    $stats['visits'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Заказы по периодам
+    $stmt = $pdo->prepare("SELECT $dateFormat as period_label, COUNT(*) as count, SUM(total_sum) as total_sum FROM admin_orders WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? GROUP BY period_label ORDER BY period_label ASC");
+    $stmt->execute([$fromDate, $toDate]);
+    $stats['orders'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Общая статистика
+    $stats['totals'] = [
+        'visits_total' => (int)$pdo->query("SELECT COUNT(*) FROM admin_visits")->fetchColumn(),
+        'visits_today' => (int)$pdo->query("SELECT COUNT(*) FROM admin_visits WHERE DATE(visited_at) = CURDATE()")->fetchColumn(),
+        'orders_total' => (int)$pdo->query("SELECT COUNT(*) FROM admin_orders")->fetchColumn(),
+        'orders_today' => (int)$pdo->query("SELECT COUNT(*) FROM admin_orders WHERE DATE(created_at) = CURDATE()")->fetchColumn(),
+        'orders_sum_total' => (float)$pdo->query("SELECT COALESCE(SUM(total_sum), 0) FROM admin_orders")->fetchColumn(),
+        'products_total' => (int)$pdo->query("SELECT COUNT(*) FROM products")->fetchColumn(),
+        'products_instock_total' => (int)$pdo->query("SELECT COUNT(*) FROM products_instock")->fetchColumn(),
+        'products_digital_total' => (int)$pdo->query("SELECT COUNT(*) FROM products_digital")->fetchColumn(),
+    ];
+    
+    echo json_encode(['success' => true, 'stats' => $stats]);
     exit;
 }
 
