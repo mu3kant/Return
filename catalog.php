@@ -1,24 +1,31 @@
 <?php
 session_start();
-require_once 'config/config_catalog.php';
-require_once 'inc/tovar_cat_popup.php';
-// catalog.php — каталог товаров под заказ
+require_once 'config/config.php';
 ?><!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="fouc">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Каталог — Город Детства</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Каталог товаров</title>
+    <style>html.fouc body { opacity: 0; }</style>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/catalog.css">
     <link rel="stylesheet" href="/css/tovar_cat_popup.css">
 </head>
-<body class="catalog-page <?php include __DIR__ . '/inc/theme_class.php'; ?>">
+<body class="catalog-page">
     <?php include 'header.php'; ?>
+
     <main class="page-content">
         <?php include 'inc/catalog_inc.php'; ?>
     </main>
+
     <?php include 'footer.php'; ?>
-    <script src="/js/tovar_cat_popup.js" defer></script>
+
+    <!-- Обработчики корзины и избранного -->
+    <script src="/js/cart-favorite.js" defer></script>
+    <!-- Каталог (переключатель, попап, прочее) -->
+    <script src="/js/catalog.js" defer></script>
+    <script src="/js/tovar_cat_popup.js"></script>
+    <script>document.documentElement.classList.remove('fouc');</script>
 </body>
 </html>
