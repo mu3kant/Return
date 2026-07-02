@@ -1,0 +1,340 @@
+/* =========================================
+   CSS/THEME.CSS — ТЁМНАЯ И СВЕТЛАЯ ТЕМЫ ДЛЯ САЙТА
+   Переменные для тёмной темы (по аналогии с киоском)
+   ========================================= */
+
+/* Светлая тема (по умолчанию) — уже в style.css через :root */
+/* Тёмная тема — переопределяем переменные */
+body.site-dark {
+    --brand-orange: #FF8F5E;
+    --brand-orange-hover: #FF6B35;
+    --brand-orange-light: #2a1a0e;
+    --brand-orange-bg: #1a1008;
+    
+    --text-main: #e8e8e8;
+    --text-secondary: #a0a0b8;
+    --text-light: #6c6c8a;
+    
+    --bg-body: #1a1a2e;
+    --bg-card: #16213e;
+    --bg-surface: #0f3460;
+    
+    --border-color: #2a2a4a;
+    --border-color-bright: #3a3a6a;
+    
+    --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+    --shadow-md: 0 6px 20px rgba(0,0,0,0.4);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.5);
+    
+    color-scheme: dark;
+}
+
+body.site-dark .hp-nav-desktop,
+body.site-dark .hp-nav-top-bar {
+    background: rgba(22, 33, 62, 0.97) !important;
+    border-bottom-color: #2a2a4a !important;
+}
+
+body.site-dark .hp-nav-link {
+    color: #a0a0b8 !important;
+}
+
+body.site-dark .hp-nav-link:hover,
+body.site-dark .hp-nav-link.hp-nav--active {
+    background: #0f3460 !important;
+    color: #FF8F5E !important;
+}
+
+body.site-dark .hp-nav-search-bar {
+    background: #16213e;
+    border-color: #2a2a4a;
+}
+
+body.site-dark .hp-nav-search-bar input {
+    color: #e8e8e8;
+}
+
+body.site-dark .hp-nav-dropdown {
+    background: #16213e;
+    border-color: #2a2a4a;
+}
+
+body.site-dark .hp-nav-dd-item:hover {
+    background: #0f3460;
+}
+
+body.site-dark .hp-nav-drawer {
+    background: #1a1a2e;
+}
+
+body.site-dark .hp-nav-drawer-link {
+    color: #e8e8e8;
+}
+
+body.site-dark .hp-nav-drawer-link:hover,
+body.site-dark .hp-nav-drawer-link.hp-nav--active {
+    background: #0f3460;
+    color: #FF8F5E;
+}
+
+body.site-dark .hp-nav-bottom-bar {
+    background: rgba(22, 33, 62, 0.97) !important;
+    border-top-color: #2a2a4a !important;
+}
+
+body.site-dark .hp-nav-mob-item {
+    color: #a0a0b8;
+}
+
+body.site-dark .hp-nav-mob-item.hp-nav--active,
+body.site-dark .hp-nav-mob-item:hover {
+    color: #FF8F5E;
+}
+
+body.site-dark .catalog-filters-row {
+    background: #16213e;
+    border-color: #2a2a4a;
+}
+
+body.site-dark .catalog-search {
+    background: #1a1a2e;
+    border-color: #2a2a4a;
+}
+
+body.site-dark .catalog-search input {
+    color: #e8e8e8;
+}
+
+body.site-dark .sort-select {
+    background: #1a1a2e;
+    border-color: #2a2a4a;
+    color: #e8e8e8;
+}
+
+body.site-dark .product-card {
+    background: #16213e;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2), 0 4px 12px rgba(0,0,0,0.2);
+}
+
+body.site-dark .product-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.4);
+}
+
+body.site-dark .card-favorite-btn {
+    background: rgba(22, 33, 62, 0.9);
+}
+
+body.site-dark .card-image-link {
+    background: #0f3460;
+}
+
+body.site-dark .no-img-placeholder {
+    background: #0f3460;
+    color: #6c6c8a;
+}
+
+body.site-dark .btn-cart {
+    background: #1a1a2e;
+}
+
+body.site-dark .btn-cart:hover {
+    background: var(--brand-orange);
+}
+
+body.site-dark .list-item {
+    background: #16213e;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2), 0 4px 12px rgba(0,0,0,0.2);
+}
+
+body.site-dark .list-image-area {
+    background: #0f3460;
+}
+
+body.site-dark .filters-panel-body {
+    background: #16213e;
+}
+
+body.site-dark .filters-panel-header {
+    background: #16213e;
+    border-bottom-color: #2a2a4a;
+}
+
+body.site-dark .filters-scroll {
+    background: #16213e;
+}
+
+body.site-dark .price-field input {
+    background: #1a1a2e;
+    border-color: #2a2a4a;
+    color: #e8e8e8;
+}
+
+body.site-dark .filter-radio {
+    color: #a0a0b8;
+}
+
+body.site-dark .filter-section {
+    border-bottom-color: #2a2a4a;
+}
+
+body.site-dark .popup-sidebar {
+    background: #16213e;
+}
+
+body.site-dark .popup-header {
+    border-bottom-color: #2a2a4a;
+}
+
+body.site-dark .product-page {
+    background: #1a1a2e;
+}
+
+body.site-dark .product-page-close {
+    background: rgba(22, 33, 62, 0.9);
+    color: #e8e8e8;
+}
+
+body.site-dark .gallery-main {
+    background: #0f3460;
+}
+
+body.site-dark .meta-item {
+    background: #0f3460;
+    color: #a0a0b8;
+}
+
+body.site-dark .product-price-block {
+    background: #0f3460;
+}
+
+body.site-dark .chars-row {
+    border-bottom-color: #2a2a4a;
+}
+
+body.site-dark .btn-fav-large {
+    background: #1a1a2e;
+    border-color: #2a2a4a;
+    color: #a0a0b8;
+}
+
+body.site-dark .btn-cart-large {
+    background: #1a1a2e;
+}
+
+body.site-dark .btn-cart-large:hover {
+    background: var(--brand-orange);
+}
+
+body.site-dark .product-description-section {
+    color: #a0a0b8;
+}
+
+body.site-dark .pagination-link {
+    background: #16213e;
+    border-color: #2a2a4a;
+    color: #e8e8e8;
+}
+
+body.site-dark .pagination-link:hover {
+    border-color: var(--brand-orange);
+    color: var(--brand-orange);
+    background: #0f3460;
+}
+
+body.site-dark .site-footer {
+    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+    border-top-color: #2a2a4a;
+}
+
+body.site-dark .footer-col-title {
+    color: #FF8F5E;
+    border-bottom-color: #2a2a4a;
+}
+
+body.site-dark .footer-link {
+    color: #a0a0b8;
+}
+
+body.site-dark .footer-link:hover {
+    color: #FF8F5E;
+}
+
+body.site-dark .footer-contact-row {
+    color: #a0a0b8;
+}
+
+body.site-dark .footer-contact-row strong {
+    color: #e8e8e8;
+}
+
+body.site-dark .footer-copy {
+    border-top-color: #2a2a4a;
+}
+
+body.site-dark .content-card {
+    background: #16213e;
+    border-color: #2a2a4a;
+}
+
+body.site-dark .info-card {
+    background: #0f3460;
+}
+
+body.site-dark .gradient-block::after {
+    opacity: 0.08;
+}
+
+body.site-dark .step-item {
+    background: #0f3460;
+}
+
+body.site-dark .highlight-block {
+    border-color: #2a2a4a;
+}
+
+body.site-dark .highlight-orange {
+    background: #2a1a0e;
+}
+
+body.site-dark .highlight-blue {
+    background: #0a1a2e;
+}
+
+body.site-dark .highlight-green {
+    background: #0a1a1e;
+}
+
+body.site-dark .highlight-yellow {
+    background: #1a1a0e;
+}
+
+/* Кнопка переключения темы на сайте */
+.site-theme-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.site-theme-toggle:hover {
+    color: var(--brand-orange);
+    background: var(--bg-surface);
+}
+
+.site-theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.4s ease;
+}
+
+.site-theme-toggle:hover svg {
+    transform: rotate(30deg);
+}

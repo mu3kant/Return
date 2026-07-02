@@ -1,3 +1,20 @@
+<?php
+// Загружаем настройки для попапа, если ещё не загружены
+if (!isset($siteSettings) || empty($siteSettings)) {
+    $siteSettings = [];
+    $stmtSet = $pdo->query("SELECT setting_key, setting_value FROM site_settings");
+    while ($row = $stmtSet->fetch(PDO::FETCH_ASSOC)) {
+        $siteSettings[$row['setting_key']] = json_decode($row['setting_value'], true) ?? [];
+    }
+}
+$popupChars = $siteSettings['popup_chars'] ?? [];
+$discountSettings = $siteSettings['discount_settings'] ?? [
+    'show_discount_badge' => true,
+    'discount_label' => 'Скидка',
+    'sale_label' => 'Акция',
+    'new_label' => 'Новинка',
+];
+?>
 <div id="productPage" class="product-page" style="display: none;">
     <!-- Кнопка закрытия -->
     <button type="button" class="product-page-close" aria-label="Закрыть">
@@ -10,6 +27,8 @@
     <div class="product-page-layout">
         <!-- Левая колонка: Галерея -->
         <div class="product-gallery-section">
+            <!-- Бейджи на галерее -->
+            <div class="gallery-badges" id="popupBadges"></div>
             <div class="gallery-main">
                 <img id="popupMainImg" class="gallery-main-img" src="" alt="" loading="eager">
             </div>
@@ -31,21 +50,15 @@
             <!-- Название -->
             <h2 id="popupProductTitle" class="product-title"></h2>
 
-            <!-- Цена -->
-            <div class="product-price-block">
+            <!-- Цена со скидкой -->
+            <div class="product-price-block" id="popupPriceBlock">
+                <span id="popupOldPrice" class="product-price-old" style="display:none;"></span>
                 <span id="popupPrice" class="product-price"></span>
             </div>
 
-            <!-- Характеристики -->
-            <div class="product-chars">
-                <div id="popupDimensions" class="chars-row"></div>
-                <div id="popupAge" class="chars-row"></div>
-                <div id="popupMaterial" class="chars-row"></div>
-                <div id="popupBrandCountry" class="chars-row"></div>
-                <div id="popupMorozBlock" class="chars-row badge-warning">
-                    <svg class="icon-cold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="7" cy="17" r="1"/><circle cx="12" cy="18" r="1"/><circle cx="17" cy="17" r="1"/></svg>
-                    <span>Требуется специальный температурный режим</span>
-                </div>
+            <!-- Характеристики из настроек -->
+            <div class="product-chars" id="popupCharsContainer">
+                <!-- Динамически заполняется через JS -->
             </div>
 
             <!-- Кнопки: избранное + корзина -->
@@ -72,3 +85,9 @@
     <!-- Описание товара на всю ширину -->
     <div id="popupDescription" class="product-description-section"></div>
 </div>
+
+<script>
+// Конфигурация характеристик для попапа (из настроек админки)
+window.POPUP_CHARS_CONFIG = <?= json_encode($popupChars) ?>;
+window.DISCOUNT_SETTINGS = <?= json_encode($discountSettings) ?>;
+</script>

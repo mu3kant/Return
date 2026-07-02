@@ -732,6 +732,80 @@
     transform: translateY(-4px);
 }
 
+/* =========================================
+   БЕЙДЖИ НА КАРТОЧКЕ
+   ========================================= */
+.card-badges {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.badge-sale {
+    background: #FF006E;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(255, 0, 110, 0.3);
+}
+
+.badge-new {
+    background: #00B894;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 184, 148, 0.3);
+}
+
+.badge-discount {
+    background: #FDCB6E;
+    color: #2D3436;
+    box-shadow: 0 2px 6px rgba(253, 203, 110, 0.3);
+}
+
+/* Бейджи для списка */
+.list-badges {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+/* Бейджи на галерее попапа */
+.gallery-badges {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.gallery-badges .badge {
+    font-size: 0.8rem;
+    padding: 4px 14px;
+}
+
 /* Кнопка избранного */
 .card-favorite-btn {
     position: absolute;
@@ -867,10 +941,16 @@
     color: var(--brand-orange);
 }
 
-/* Цена */
+/* =========================================
+   ЦЕНА СО СКИДКОЙ
+   ========================================= */
 .card-price-block {
     margin-top: auto;
     padding-top: 6px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
 .price {
@@ -884,6 +964,45 @@
     content: ' ₽';
     font-size: 0.95rem;
     font-weight: 700;
+}
+
+.price-discounted {
+    color: var(--brand-green);
+}
+
+.price-old {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-light);
+    text-decoration: line-through;
+    display: block;
+}
+
+.price-old::after {
+    content: ' ₽';
+    font-size: 0.75rem;
+}
+
+/* =========================================
+   ХАРАКТЕРИСТИКИ НА КАРТОЧКЕ
+   ========================================= */
+.card-chars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.card-char {
+    font-size: 0.72rem;
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.card-char .char-label {
+    color: var(--text-secondary);
 }
 
 /* =========================================
@@ -1119,6 +1238,34 @@
     font-size: 1.1rem;
     font-weight: 800;
     color: var(--brand-orange);
+}
+
+.list-price.price-discounted {
+    color: var(--brand-green);
+}
+
+.list-price-old {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-light);
+    text-decoration: line-through;
+}
+
+.list-chars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 4px;
+}
+
+.list-char {
+    font-size: 0.75rem;
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.list-char .char-label {
+    color: var(--text-secondary);
 }
 
 .list-actions {
@@ -1611,6 +1758,22 @@
         font-size: 0.85rem;
         padding: 0 10px;
     }
+
+    .card-chars {
+        gap: 2px 8px;
+    }
+
+    .card-char {
+        font-size: 0.68rem;
+    }
+
+    .list-chars {
+        gap: 2px 8px;
+    }
+
+    .list-char {
+        font-size: 0.7rem;
+    }
 }
 
 @media (max-width: 480px) {
@@ -1674,5 +1837,10 @@
 
     .card-image-area img {
         padding: 14px;
+    }
+
+    .badge {
+        font-size: 0.65rem;
+        padding: 2px 8px;
     }
 }

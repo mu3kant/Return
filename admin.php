@@ -62,66 +62,7 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Админ-панель — Город Детства</title>
     <link rel="stylesheet" href="/css/style.css">
-    <style>
-        .admin-wrapper { font-family: 'Nunito', system-ui, sans-serif; max-width: 1400px; margin: 0 auto; padding: 20px; }
-        .admin-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 24px; border: 1px solid #f0f0f0; }
-        .admin-header h1 { font-size: 1.4rem; font-weight: 800; margin: 0; color: #333; }
-        .admin-header .admin-user { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; color: #999; font-weight: 600; }
-        .admin-header .admin-logout { padding: 8px 16px; border-radius: 8px; border: 1px solid #e0e0e0; background: #fff; color: #666; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 0.85rem; transition: all 0.2s; }
-        .admin-header .admin-logout:hover { border-color: #e74c3c; color: #e74c3c; }
-        .admin-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
-        .admin-tab { padding: 10px 20px; border-radius: 12px; background: #fff; border: 1px solid #e8e8e8; color: #666; font-weight: 700; font-size: 0.9rem; text-decoration: none; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-        .admin-tab:hover { border-color: #FF6B35; color: #FF6B35; }
-        .admin-tab.active { background: linear-gradient(135deg, #FF6B35, #FF8F5E); border-color: transparent; color: #fff; box-shadow: 0 4px 12px rgba(255,107,53,0.25); }
-        .section { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); border: 1px solid #f0f0f0; overflow: hidden; }
-        .section-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #f0f0f0; }
-        .section-header h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: #333; }
-        .section-body { padding: 20px 24px; }
-        .badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 100px; font-size: 0.78rem; font-weight: 700; }
-        .badge-green { background: #e8f5e9; color: #2e7d32; }
-        .badge-blue { background: #e3f2fd; color: #1565c0; }
-        .badge-orange { background: #fff3e0; color: #e65100; }
-        .btn-primary { padding: 10px 24px; border-radius: 10px; border: none; background: linear-gradient(135deg, #FF6B35, #FF8F5E); color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(255,107,53,0.3); }
-        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); }
-        .btn-danger:hover { box-shadow: 0 4px 12px rgba(231,76,60,0.3); }
-        .btn-sm { padding: 6px 14px; font-size: 0.82rem; }
-        .btn-success { background: linear-gradient(135deg, #06D6A0, #05B88A); }
-        .btn-success:hover { box-shadow: 0 4px 12px rgba(6,214,160,0.3); }
-        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-        table th { text-align: left; padding: 10px 12px; font-weight: 700; color: #999; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #f0f0f0; }
-        table td { padding: 10px 12px; border-bottom: 1px solid #f5f5f5; color: #333; }
-        table tr:hover td { background: #fafafa; }
-        .form-group { margin-bottom: 16px; }
-        .form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: #666; margin-bottom: 4px; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 14px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 0.9rem; font-family: inherit; outline: none; transition: border-color 0.2s; box-sizing: border-box; }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #FF6B35; }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        .tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-        .stat-card { background: #fafafa; border-radius: 12px; padding: 20px; text-align: center; border: 1px solid #f0f0f0; }
-        .stat-card .stat-value { font-size: 2rem; font-weight: 900; color: #FF6B35; }
-        .stat-card .stat-label { font-size: 0.85rem; color: #999; font-weight: 600; margin-top: 4px; }
-        .admin-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .admin-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
-        .toggle-wrap { display: flex; align-items: center; gap: 10px; }
-        .toggle-wrap input[type="checkbox"] { width: 20px; height: 20px; accent-color: #FF6B35; }
-        .badge-sale { background: #ffebee; color: #c62828; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-        .badge-new { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-        .badge-discount { background: #fff3e0; color: #e65100; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-        .chart-container { background: #fafafa; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #f0f0f0; min-height: 200px; }
-        .page-tree { padding: 10px 0; }
-        .page-tree-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; transition: background 0.2s; }
-        .page-tree-item:hover { background: #f5f5f5; }
-        .page-tree-item .page-status { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-        .page-tree-item .page-status.on { background: #06D6A0; }
-        .page-tree-item .page-status.off { background: #ccc; }
-        .page-tree-item .page-title { flex: 1; font-weight: 600; }
-        .page-tree-item .page-slug { color: #999; font-size: 0.82rem; }
-        .page-tree-children { padding-left: 24px; }
-        .slider-preview { width: 120px; height: 60px; border-radius: 8px; object-fit: cover; background: #f0f0f0; }
-        @media (max-width: 768px) { .admin-grid-2, .admin-grid-3 { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } .admin-tab { font-size: 0.82rem; padding: 8px 14px; } }
-    </style>
+    <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
     <div class="admin-wrapper">
@@ -791,7 +732,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 .then(r=>r.json()).then(data => {
                     if (!data.success) return;
                     const s = data.stats;
-                    // Totals
                     document.getElementById('statsTotals').innerHTML = `
                         <div class="stat-card"><div class="stat-value">${s.totals.visits_today}</div><div class="stat-label">👁️ Посещений сегодня</div></div>
                         <div class="stat-card"><div class="stat-value">${s.totals.visits_total}</div><div class="stat-label">👁️ Всего посещений</div></div>
@@ -800,12 +740,10 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                         <div class="stat-card"><div class="stat-value">${numberFormat(s.totals.orders_sum_total)} ₽</div><div class="stat-label">💰 Сумма заказов</div></div>
                         <div class="stat-card"><div class="stat-value">${s.totals.products_total + s.totals.products_instock_total + s.totals.products_digital_total}</div><div class="stat-label">📦 Всего товаров</div></div>
                     `;
-                    // Visits chart
                     let vHtml = s.visits && s.visits.length ? '<table style="font-size:0.82rem;"><tr><th>Период</th><th>Посещений</th></tr>' : '<p>Нет данных</p>';
                     if (s.visits) s.visits.forEach(v => { vHtml += `<tr><td>${v.period_label}</td><td><strong>${v.count}</strong></td></tr>`; });
                     if (s.visits && s.visits.length) vHtml += '</table>';
                     document.getElementById('visitsChart').innerHTML = vHtml;
-                    // Orders chart
                     let oHtml = s.orders && s.orders.length ? '<table style="font-size:0.82rem;"><tr><th>Период</th><th>Заказов</th><th>Сумма</th></tr>' : '<p>Нет данных</p>';
                     if (s.orders) s.orders.forEach(o => { oHtml += `<tr><td>${o.period_label}</td><td><strong>${o.count}</strong></td><td>${numberFormat(o.total_sum)} ₽</td></tr>`; });
                     if (s.orders && s.orders.length) oHtml += '</table>';
@@ -854,7 +792,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                     </div>
                 </div>
 
-                <!-- Отображение каталога -->
                 <?php if ($editorSubtab === 'catalog_view'): ?>
                 <form id="catalogViewForm">
                     <div class="form-row" style="max-width:600px;">
@@ -865,7 +802,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 </form>
                 <?php endif; ?>
 
-                <!-- Характеристики товаров (под заказ) -->
                 <?php if ($editorSubtab === 'chars_products'): ?>
                 <form id="charsProductsForm">
                     <table><thead><tr><th style="width:40px;">Вкл</th><th>Поле в БД</th><th>Название</th></tr></thead><tbody>
@@ -879,7 +815,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 </form>
                 <?php endif; ?>
 
-                <!-- Характеристики (в наличии) -->
                 <?php if ($editorSubtab === 'chars_instock'): ?>
                 <form id="charsInstockForm">
                     <table><thead><tr><th style="width:40px;">Вкл</th><th>Поле в БД</th><th>Название</th></tr></thead><tbody>
@@ -893,7 +828,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 </form>
                 <?php endif; ?>
 
-                <!-- Характеристики (цифровые) -->
                 <?php if ($editorSubtab === 'chars_digital'): ?>
                 <form id="charsDigitalForm">
                     <table><thead><tr><th style="width:40px;">Вкл</th><th>Поле в БД</th><th>Название</th></tr></thead><tbody>
@@ -907,7 +841,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 </form>
                 <?php endif; ?>
 
-                <!-- Попап товара -->
                 <?php if ($editorSubtab === 'popup_chars'): ?>
                 <form id="popupCharsForm">
                     <table><thead><tr><th style="width:40px;">Вкл</th><th>Идентификатор</th><th>Название в попапе</th></tr></thead><tbody>
@@ -921,7 +854,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 </form>
                 <?php endif; ?>
 
-                <!-- Брендинг -->
                 <?php if ($editorSubtab === 'branding'): ?>
                 <form id="brandingForm">
                     <div class="admin-grid-2" style="max-width:600px;">
@@ -933,7 +865,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 </form>
                 <?php endif; ?>
 
-                <!-- Скидки и плашки -->
                 <?php if ($editorSubtab === 'discounts'): ?>
                 <form id="discountsForm">
                     <div class="admin-grid-2" style="max-width:600px;">
@@ -946,7 +877,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 </form>
                 <?php endif; ?>
 
-                <!-- Тема -->
                 <?php if ($editorSubtab === 'theme'): ?>
                 <form id="themeForm">
                     <div class="admin-grid-2" style="max-width:600px;">
@@ -956,7 +886,6 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                     <button type="submit" class="btn-primary">💾 Сохранить тему</button>
                 </form>
                 <?php endif; ?>
-
             </div>
         </div>
 
@@ -968,17 +897,13 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
             fd.append('setting_value', JSON.stringify(data));
             return fetch('/php/admin-handlers.php', { method: 'POST', body: fd }).then(r=>r.json());
         }
-
         document.addEventListener('DOMContentLoaded', function() {
-            // catalog_view
             const cf = document.getElementById('catalogViewForm');
             if (cf) cf.addEventListener('submit', function(e) {
                 e.preventDefault();
                 saveSiteSetting('catalog_view', { default_view: this.default_view.value, grid_columns: parseInt(this.grid_columns.value) })
                     .then(d => alert(d.success ? '✅ Сохранено!' : '❌ ' + (d.message||'Ошибка')));
             });
-
-            // chars forms
             ['charsProductsForm', 'charsInstockForm', 'charsDigitalForm', 'popupCharsForm'].forEach(id => {
                 const form = document.getElementById(id);
                 if (!form) return;
@@ -993,24 +918,18 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                     saveSiteSetting(keyMap[id], items).then(d => alert(d.success ? '✅ Сохранено!' : '❌ ' + (d.message||'Ошибка')));
                 });
             });
-
-            // branding
             const bf = document.getElementById('brandingForm');
             if (bf) bf.addEventListener('submit', function(e) {
                 e.preventDefault();
                 saveSiteSetting('site_branding', { favicon: this.favicon.value, site_logo: this.site_logo.value, kiosk_logo: this.kiosk_logo.value })
                     .then(d => alert(d.success ? '✅ Сохранено!' : '❌ ' + (d.message||'Ошибка')));
             });
-
-            // discounts
             const df = document.getElementById('discountsForm');
             if (df) df.addEventListener('submit', function(e) {
                 e.preventDefault();
                 saveSiteSetting('discount_settings', { show_discount_badge: parseInt(this.show_discount_badge.value), discount_label: this.discount_label.value, sale_label: this.sale_label.value, new_label: this.new_label.value })
                     .then(d => alert(d.success ? '✅ Сохранено!' : '❌ ' + (d.message||'Ошибка')));
             });
-
-            // theme
             const tf = document.getElementById('themeForm');
             if (tf) tf.addEventListener('submit', function(e) {
                 e.preventDefault();

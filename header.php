@@ -48,6 +48,8 @@ $cartCount = get_cart_count();
 $favCount = get_favorites_count();
 ?>
 
+<link rel="stylesheet" href="/css/theme.css">
+
 <style>
 /* === БАЗОВЫЕ ПЕРЕМЕННЫЕ И СБРОС — ДЕТСКАЯ ТЕМАТИКА === */
 .hp-nav-wrapper {
@@ -591,7 +593,7 @@ body .page-content, body .main, body .wrapper, body .container {
         height: 24px !important;
     }
 
-    /* Мобильная строка поиска (выезжает сверх��) */
+    /* Мобильная строка поиска (выезжает сверху) */
     .hp-nav-mobile-search-bar {
         position: fixed !important;
         top: 0 !important;
@@ -938,6 +940,13 @@ body .page-content, body .main, body .wrapper, body .container {
 
         <!-- Правая панель -->
         <div class="hp-nav-right-panel">
+            <!-- Переключатель темы -->
+            <button type="button" class="site-theme-toggle" aria-label="Переключить тему">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </button>
+
             <!-- Поиск: иконка + выезжающая строка -->
             <div class="hp-nav-search-wrap">
                 <div class="hp-nav-search-bar" id="hpDesktopSearchBar">
@@ -1117,6 +1126,7 @@ body .page-content, body .main, body .wrapper, body .container {
 
 <script src="/js/cart-popup.js" defer></script>
 <script src="/js/favorites-popup.js" defer></script>
+<script src="/js/theme.js" defer></script>
 
 <script>
 (function() {

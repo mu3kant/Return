@@ -13,6 +13,25 @@ if (!isset($_SESSION['cart'])) $_SESSION['cart'] = [];
 if (!isset($_SESSION['favorites'])) $_SESSION['favorites'] = [];
 
 // -----------------------------------------
+// 0. ЗАГРУЗКА НАСТРОЕК САЙТА
+// -----------------------------------------
+$siteSettings = [];
+$stmtSet = $pdo->query("SELECT setting_key, setting_value FROM site_settings");
+while ($row = $stmtSet->fetch(PDO::FETCH_ASSOC)) {
+    $siteSettings[$row['setting_key']] = json_decode($row['setting_value'], true) ?? [];
+}
+
+// Настройки каталога
+$catalogView = $siteSettings['catalog_view'] ?? ['default_view' => 'grid', 'grid_columns' => 3];
+$charsProducts = $siteSettings['chars_products'] ?? [];
+$discountSettings = $siteSettings['discount_settings'] ?? [
+    'show_discount_badge' => true,
+    'discount_label' => 'Скидка',
+    'sale_label' => 'Акция',
+    'new_label' => 'Новинка',
+];
+
+// -----------------------------------------
 // 1. ПАРАМЕТРЫ И ЗАГРУЗКА ДАННЫХ
 // -----------------------------------------
 
@@ -183,7 +202,7 @@ if (!empty($whereConditions)) {
     $whereSQL = 'WHERE ' . implode(' AND ', $whereConditions);
 }
 
-// Сортиров��а
+// Сортировка
 switch ($sort) {
     case 'price_asc':
         $orderSQL = 'ORDER BY price ASC';
@@ -222,7 +241,8 @@ if ($totalProducts > 0) {
                 dlina, shirina, vysota, 
                 brand_name, country_name, 
                 art_full, moroz, description,
-                img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 
+                img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8,
+                discount_type, discount_value, is_sale, is_new
             FROM products 
             $whereSQL
             $orderSQL
@@ -233,7 +253,7 @@ if ($totalProducts > 0) {
     $products = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Обработка данных товаров (картинки, избранное, габариты)
+// Обработка данных товаров (картинки, избранное, габариты, скидки)
 foreach ($products as &$p) {
     // Собираем все картинки в массив
     $p['allImages'] = [];
@@ -262,5 +282,70 @@ foreach ($products as &$p) {
 
     // Избранное (на основе сессии)
     $p['is_favorite'] = in_array((int)$p['id'], $_SESSION['favorites'] ?? []);
+
+    // --- СКИДКИ И ПЛАШКИ ---
+    $p['discount_type'] = $p['discount_type'] ?? null;
+    $p['discount_value'] = (float)($p['discount_value'] ?? 0);
+    $p['is_sale'] = (int)($p['is_sale'] ?? 0);
+    $p['is_new'] = (int)($p['is_new'] ?? 0);
+
+    // Расчёт итоговой цены со скидкой
+    $p['final_price'] = (float)$p['price'];
+    $p['has_discount'] = false;
+    $p['old_price'] = null;
+
+    if ($p['discount_type'] === 'percent' && $p['discount_value'] > 0) {
+        $p['final_price'] = round((float)$p['price'] * (1 - $p['discount_value'] / 100), 2);
+        $p['has_discount'] = true;
+        $p['old_price'] = (float)$p['price'];
+    } elseif ($p['discount_type'] === 'amount' && $p['discount_value'] > 0) {
+        $p['final_price'] = max(0, (float)$p['price'] - $p['discount_value']);
+        $p['has_discount'] = true;
+        $p['old_price'] = (float)$p['price'];
+    }
+
+    // Плашки
+    $p['badges'] = [];
+    if ($p['is_sale'] && !empty($discountSettings['sale_label'])) {
+        $p['badges'][] = ['type' => 'sale', 'label' => $discountSettings['sale_label']];
+    }
+    if ($p['is_new'] && !empty($discountSettings['new_label'])) {
+        $p['badges'][] = ['type' => 'new', 'label' => $discountSettings['new_label']];
+    }
+    if ($p['has_discount'] && !empty($discountSettings['show_discount_badge'])) {
+        $p['badges'][] = ['type' => 'discount', 'label' => $discountSettings['discount_label']];
+    }
+
+    // Характеристики из настроек
+    $p['chars'] = [];
+    foreach ($charsProducts as $char) {
+        if (!($char['enabled'] ?? false)) continue;
+        $field = $char['field'] ?? '';
+        $label = $char['label'] ?? $field;
+        $value = '';
+
+        switch ($field) {
+            case 'dlina':
+            case 'shirina':
+            case 'vysota':
+                $value = $p['dimensionsStr'];
+                break;
+            case 'brand_name':
+                $value = $p['brand_name'] ?? '';
+                break;
+            case 'country_name':
+                $value = $p['country_name'] ?? '';
+                break;
+            case 'moroz':
+                $value = !empty($p['moroz']) ? 'Да' : '';
+                break;
+            default:
+                $value = $p[$field] ?? '';
+        }
+
+        if ($value !== '' && $value !== null) {
+            $p['chars'][] = ['label' => $label, 'value' => $value];
+        }
+    }
 }
 unset($p);

@@ -51,11 +51,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 qtyControl.style.display = 'inline-flex';
                 if (qtyValue) qtyValue.textContent = qty;
             }
+
+            // Блокируем + если достигнут лимит
+            updatePlusButtonState(group, qty);
         } else {
             group.classList.remove('in-cart');
             if (btn) btn.classList.remove('in-cart');
             if (textSpan) textSpan.textContent = 'В корзину';
             if (qtyControl) qtyControl.style.display = 'none';
+        }
+    }
+
+    /**
+     * Блокирует кнопку + если достигнут лимит остатка
+     */
+    function updatePlusButtonState(group, currentQty) {
+        const maxQty = parseInt(group.dataset.maxQty, 10) || 0;
+        const plusBtn = group.querySelector('.cart-qty-plus');
+        if (!plusBtn) return;
+
+        // maxQty = 0 означает безлимит (предзаказ)
+        if (maxQty > 0 && currentQty >= maxQty) {
+            plusBtn.disabled = true;
+            plusBtn.style.opacity = '0.4';
+            plusBtn.style.cursor = 'not-allowed';
+        } else {
+            plusBtn.disabled = false;
+            plusBtn.style.opacity = '';
+            plusBtn.style.cursor = '';
         }
     }
 
@@ -177,6 +200,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        // Проверка остатка перед добавлением
+        const maxQty = parseInt(group.dataset.maxQty, 10) || 0;
+        if (maxQty > 0 && currentQty >= maxQty) {
+            // Нельзя добавить — нет свободного остатка
+            return;
+        }
+
         // Добавляем
         btn.disabled = true;
         addToCart(productId, source)
@@ -206,6 +236,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const currentQty = cartMap[cartKey] || 0;
 
         const isPlus = qtyBtn.classList.contains('cart-qty-plus');
+        
+        // Проверка остатка при увеличении
+        if (isPlus) {
+            const maxQty = parseInt(group.dataset.maxQty, 10) || 0;
+            if (maxQty > 0 && currentQty >= maxQty) {
+                // Достигнут лимит — не увеличиваем
+                return;
+            }
+        }
+
         const newQty = isPlus ? currentQty + 1 : currentQty - 1;
 
         updateCartQty(productId, source, newQty);
