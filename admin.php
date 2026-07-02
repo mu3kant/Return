@@ -421,18 +421,70 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
         <?php endif; ?>
 
         <!-- ========================================= -->
-        <!-- СЛАЙДЫ КИОСКА -->
+        <!-- СЛАЙДЫ КИОСКА (с формой добавления/редактирования) -->
         <!-- ========================================= -->
         <?php if ($activeTab === 'kiosk_slides'): ?>
         <div class="section">
             <div class="section-header"><h2>🖼️ Слайды киоска</h2></div>
             <div class="section-body">
-                <?php $slides = $pdo->query("SELECT id, image_url, sort_order, is_active, created_at FROM kiosk_slides ORDER BY sort_order ASC, id ASC")->fetchAll(PDO::FETCH_ASSOC); ?>
-                <table><thead><tr><th>ID</th><th>Изображение</th><th>Сортировка</th><th>Активен</th><th>Действия</th></tr></thead>
-                    <tbody><?php foreach ($slides as $s): ?><tr><td><?= $s['id'] ?></td><td><img src="<?= htmlspecialchars($s['image_url']) ?>" style="height:40px;border-radius:6px;" alt=""></td><td><?= (int)$s['sort_order'] ?></td><td><?= $s['is_active'] ? '✅' : '❌' ?></td><td><button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'action=delete_kiosk_slide&id=<?= $s['id'] ?>'}).then(()=>location.reload())">🗑️</button></td></tr><?php endforeach; ?></tbody>
-                </table>
+                <div id="kioskSlidesList"></div>
+                <div style="margin-top:16px;">
+                    <button class="btn-primary" onclick="showKioskSlideForm()">➕ Добавить слайд</button>
+                </div>
+                <div id="kioskSlideForm" style="display:none;margin-top:16px;background:#fafafa;border-radius:12px;padding:20px;border:1px solid #f0f0f0;">
+                    <h3 style="margin:0 0 12px;font-size:1rem;font-weight:800;" id="kioskSlideFormTitle">Новый слайд</h3>
+                    <input type="hidden" id="ksId" value="0">
+                    <div class="admin-grid-2">
+                        <div class="form-group"><label>URL изображения *</label><input type="text" id="ksImage" placeholder="https://..."></div>
+                        <div class="form-group"><label>Сортировка</label><input type="number" id="ksSort" value="0"></div>
+                        <div class="form-group"><label>Активен (показывать в киоске и на главной)</label>
+                            <select id="ksActive">
+                                <option value="1">✅ Да</option>
+                                <option value="0">❌ Нет</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="saveKioskSlide()">💾 Сохранить</button>
+                    <button class="btn-primary btn-sm" onclick="document.getElementById('kioskSlideForm').style.display='none'" style="margin-left:8px;background:#999;">Отмена</button>
+                </div>
             </div>
         </div>
+        <script>
+        function loadKioskSlides() {
+            fetch('/php/admin-handlers.php?action=get_kiosk_slides').then(r=>r.json()).then(data=>{
+                const container = document.getElementById('kioskSlidesList');
+                if (!data.success || !data.items || data.items.length===0) { container.innerHTML = '<p style="color:#999;text-align:center;padding:20px;">Нет слайдов</p>'; return; }
+                let html = '<table><thead><tr><th>Изображение</th><th>Сортировка</th><th>Активен</th><th>Действия</th></tr></thead><tbody>';
+                data.items.forEach(s => {
+                    html += `<tr><td><img src="${escapeHtml(s.image_url)}" style="height:40px;border-radius:6px;" alt=""></td><td>${s.sort_order}</td><td>${s.is_active ? '✅' : '❌'}</td><td><button class="btn-primary btn-sm" onclick='editKioskSlide(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button> <button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить слайд?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'action=delete_kiosk_slide&id=${s.id}'}).then(()=>loadKioskSlides())">🗑️</button></td></tr>`;
+                });
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            }).catch(() => document.getElementById('kioskSlidesList').innerHTML = '<p style="color:#999;">Ошибка загрузки</p>');
+        }
+        function showKioskSlideForm(data) {
+            const form = document.getElementById('kioskSlideForm'); form.style.display = 'block';
+            document.getElementById('ksId').value = data ? data.id : 0;
+            document.getElementById('ksImage').value = data ? (data.image_url||'') : '';
+            document.getElementById('ksSort').value = data ? (data.sort_order||0) : 0;
+            document.getElementById('ksActive').value = data ? (data.is_active||1) : 1;
+            document.getElementById('kioskSlideFormTitle').textContent = data ? '✏️ Редактировать слайд' : '➕ Новый слайд';
+        }
+        function editKioskSlide(data) { showKioskSlideForm(data); }
+        function saveKioskSlide() {
+            const fd = new FormData();
+            fd.append('action', 'save_kiosk_slide');
+            fd.append('id', document.getElementById('ksId').value);
+            fd.append('image_url', document.getElementById('ksImage').value);
+            fd.append('sort_order', document.getElementById('ksSort').value);
+            fd.append('is_active', document.getElementById('ksActive').value);
+            fetch('/php/admin-handlers.php', { method: 'POST', body: fd }).then(r=>r.json()).then(data => {
+                if (data.success) { loadKioskSlides(); document.getElementById('kioskSlideForm').style.display='none'; alert('✅ Сохранено!'); }
+                else alert('❌ ' + (data.message||'Ошибка'));
+            }).catch(() => alert('❌ Ошибка соединения'));
+        }
+        document.addEventListener('DOMContentLoaded', loadKioskSlides);
+        </script>
         <?php endif; ?>
 
         <!-- ========================================= -->
@@ -469,7 +521,7 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 if (!data.success || !data.items || data.items.length===0) { container.innerHTML = '<p style="color:#999;text-align:center;padding:20px;">Нет слайдов</p>'; return; }
                 let html = '<table><thead><tr><th>Изображение</th><th>Заголовок</th><th>Сортировка</th><th>Активен</th><th>Действия</th></tr></thead><tbody>';
                 data.items.forEach(s => {
-                    html += `<tr><td><img src="${escapeHtml(s.image_url)}" class="slider-preview" alt=""></td><td>${escapeHtml(s.title||'')}</td><td>${s.sort_order}</td><td>${s.is_active ? '✅' : '❌'}</td><td><button class="btn-primary btn-sm" onclick='editHomeSlide(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button> <button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{\'Content-Type\':\'application/x-www-form-urlencoded\'},body:\'action=delete_home_slide&id=${s.id}\'}).then(()=>loadHomeSlides())">🗑️</button></td></tr>`;
+                    html += `<tr><td><img src="${escapeHtml(s.image_url)}" class="slider-preview" alt=""></td><td>${escapeHtml(s.title||'')}</td><td>${s.sort_order}</td><td>${s.is_active ? '✅' : '❌'}</td><td><button class="btn-primary btn-sm" onclick='editHomeSlide(${JSON.stringify(s).replace(/'/g,"&#39;")})'>✏️</button> <button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'action=delete_home_slide&id=${s.id}'}).then(()=>loadHomeSlides())">🗑️</button></td></tr>`;
                 });
                 html += '</tbody></table>';
                 container.innerHTML = html;
@@ -544,7 +596,7 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 if (!data.success || !data.items || data.items.length===0) { container.innerHTML = '<p style="color:#999;text-align:center;padding:20px;">Нет записей</p>'; return; }
                 let html = '<table><thead><tr><th>Тип</th><th>Название</th><th>Даты</th><th>Активно</th><th>Действия</th></tr></thead><tbody>';
                 data.items.forEach(n => {
-                    html += `<tr><td>${n.type === 'promotion' ? '🏷️' : '📰'}</td><td>${escapeHtml(n.title)}</td><td>${n.date_from||''} — ${n.date_to||''}</td><td>${n.is_active ? '✅' : '❌'}</td><td><button class="btn-primary btn-sm" onclick='editNews(${JSON.stringify(n).replace(/'/g,"&#39;")})'>✏️</button> <button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{\'Content-Type\':\'application/x-www-form-urlencoded\'},body:\'action=delete_news_promotion&id=${n.id}\'}).then(()=>loadNews())">🗑️</button></td></tr>`;
+                    html += `<tr><td>${n.type === 'promotion' ? '🏷️' : '📰'}</td><td>${escapeHtml(n.title)}</td><td>${n.date_from||''} — ${n.date_to||''}</td><td>${n.is_active ? '✅' : '❌'}</td><td><button class="btn-primary btn-sm" onclick='editNews(${JSON.stringify(n).replace(/'/g,"&#39;")})'>✏️</button> <button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'action=delete_news_promotion&id=${n.id}'}).then(()=>loadNews())">🗑️</button></td></tr>`;
                 });
                 html += '</tbody></table>';
                 container.innerHTML = html;
@@ -649,7 +701,7 @@ $activeTab = $_GET['tab'] ?? 'dashboard';
                 <span class="page-slug">/${page.slug}</span>
                 <span style="font-size:0.78rem;color:#999;">${page.show_in_menu ? '📋 в меню' : '🔒 скрыта'}</span>
                 <button class="btn-primary btn-sm" onclick='editPage(${JSON.stringify(page).replace(/'/g,"&#39;")})' style="margin-left:auto;">✏️</button>
-                <button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить страницу?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{\'Content-Type\':\'application/x-www-form-urlencoded\'},body:\'action=delete_site_page&id=${page.id}\'}).then(()=>loadPages())">🗑️</button>
+                <button class="btn-primary btn-sm btn-danger" onclick="if(confirm('Удалить страницу?'))fetch('/php/admin-handlers.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'action=delete_site_page&id=${page.id}'}).then(()=>loadPages())">🗑️</button>
             </div>`;
             if (children.length) {
                 html += '<div class="page-tree-children">';

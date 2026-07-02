@@ -11,15 +11,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const skuEl = document.getElementById('popupSku');
   const artFullEl = document.getElementById('popupArtFull');
   const priceEl = document.getElementById('popupPrice');
-  const dimEl = document.getElementById('popupDimensions');
-  const ageEl = document.getElementById('popupAge');
-  const materialEl = document.getElementById('popupMaterial');
-  const brandEl = document.getElementById('popupBrandCountry');
-  const morozBlock = document.getElementById('popupMorozBlock');
+  const oldPriceEl = document.getElementById('popupOldPrice');
+  const priceBlock = document.getElementById('popupPriceBlock');
+  const badgesEl = document.getElementById('popupBadges');
+  const charsContainer = document.getElementById('popupCharsContainer');
   const descEl = document.getElementById('popupDescription');
   const cartGroup = document.getElementById('popupCartGroup');
   const addToCartBtn = document.getElementById('popupAddToCart');
   const addToFavBtn = document.getElementById('popupAddToFav');
+
+  // Конфигурация характеристик из настроек
+  const popupCharsConfig = window.POPUP_CHARS_CONFIG || [];
+  const discountSettings = window.DISCOUNT_SETTINGS || {};
 
   // Сохраняем позицию скролла
   let savedScrollPosition = 0;
@@ -56,41 +59,83 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/\\n/g, '<br>');
   }
 
-  function renderChars(container, items) {
-    if (!container) return;
-    container.innerHTML = '';
-    const filtered = items.filter(item => item.value);
-    if (filtered.length === 0) { container.style.display = 'none'; return; }
-    container.style.display = 'flex';
-    filtered.forEach(item => {
-      const label = document.createElement('span');
-      label.className = 'char-label';
-      label.textContent = item.label;
-      const value = document.createElement('span');
-      value.className = 'char-value';
-      value.textContent = item.value;
-      container.appendChild(label);
-      container.appendChild(value);
-    });
+  function renderBadges(product) {
+    if (!badgesEl) return;
+    const badges = [];
+    if (product.isSale && discountSettings.sale_label) {
+      badges.push({ type: 'sale', label: discountSettings.sale_label });
+    }
+    if (product.isNew && discountSettings.new_label) {
+      badges.push({ type: 'new', label: discountSettings.new_label });
+    }
+    if (product.hasDiscount && discountSettings.show_discount_badge) {
+      badges.push({ type: 'discount', label: discountSettings.discount_label });
+    }
+    if (badges.length === 0) { badgesEl.style.display = 'none'; return; }
+    badgesEl.style.display = 'flex';
+    badgesEl.innerHTML = badges.map(b => `<span class="badge badge-${b.type}">${escapeHtml(b.label)}</span>`).join('');
   }
 
-  function renderDimensions(dlina, shirina, vysota) {
-    if (!dimEl) return;
-    const parts = [];
-    if (dlina) parts.push(dlina);
-    if (shirina) parts.push(shirina);
-    if (vysota) parts.push(vysota);
-    if (parts.length === 0) { dimEl.style.display = 'none'; return; }
-    dimEl.style.display = 'flex';
-    dimEl.innerHTML = '';
-    const label = document.createElement('span');
-    label.className = 'char-label';
-    label.textContent = 'Габариты:';
-    const value = document.createElement('span');
-    value.className = 'char-value';
-    value.textContent = parts.join(' × ');
-    dimEl.appendChild(label);
-    dimEl.appendChild(value);
+  function renderChars(product) {
+    if (!charsContainer) return;
+    charsContainer.innerHTML = '';
+
+    const chars = [];
+
+    popupCharsConfig.forEach(cfg => {
+      if (!cfg.enabled) return;
+      const field = cfg.field || '';
+      const label = cfg.label || field;
+      let value = '';
+
+      switch (field) {
+        case 'dimensions':
+          const parts = [];
+          if (product.dlina) parts.push(product.dlina);
+          if (product.shirina) parts.push(product.shirina);
+          if (product.vysota) parts.push(product.vysota);
+          value = parts.length > 0 ? parts.join(' × ') : '';
+          break;
+        case 'age':
+          value = product.age || '';
+          break;
+        case 'material':
+          value = product.material || '';
+          break;
+        case 'brand':
+          value = product.brand || '';
+          break;
+        case 'country':
+          value = product.country || '';
+          break;
+        case 'moroz':
+          value = product.moroz ? 'Да' : '';
+          break;
+        default:
+          value = product[field] || '';
+      }
+
+      if (value) {
+        chars.push({ label, value });
+      }
+    });
+
+    if (chars.length === 0) { charsContainer.style.display = 'none'; return; }
+    charsContainer.style.display = 'flex';
+
+    chars.forEach(ch => {
+      const row = document.createElement('div');
+      row.className = 'chars-row';
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'char-label';
+      labelSpan.textContent = ch.label + ':';
+      const valueSpan = document.createElement('span');
+      valueSpan.className = 'char-value';
+      valueSpan.textContent = ch.value;
+      row.appendChild(labelSpan);
+      row.appendChild(valueSpan);
+      charsContainer.appendChild(row);
+    });
   }
 
   function updateCartButton(qty) {
@@ -151,25 +196,26 @@ document.addEventListener('DOMContentLoaded', () => {
     skuEl.textContent = product.article ? 'Арт: ' + String(product.article).trim() : '';
     artFullEl.textContent = product.art_full ? 'Код: ' + String(product.art_full).trim() : '';
 
+    // Цена со скидкой
     const priceValue = typeof product.price === 'number' ? product.price : 0;
+    const oldPriceValue = typeof product.oldPrice === 'number' && product.oldPrice > 0 ? product.oldPrice : 0;
+
+    if (oldPriceValue > 0) {
+      oldPriceEl.textContent = new Intl.NumberFormat('ru-RU').format(oldPriceValue);
+      oldPriceEl.style.display = '';
+      priceEl.classList.add('price-discounted');
+    } else {
+      oldPriceEl.style.display = 'none';
+      priceEl.classList.remove('price-discounted');
+    }
+
     priceEl.textContent = priceValue > 0 ? new Intl.NumberFormat('ru-RU').format(priceValue) + ' ₽' : '';
 
-    // Габариты одной строкой
-    renderDimensions(product.dlina, product.shirina, product.vysota);
+    // Бейджи
+    renderBadges(product);
 
-    // Возраст
-    renderChars(ageEl, product.age ? [{ label: 'Возраст:', value: product.age }] : []);
-
-    // Материал
-    renderChars(materialEl, product.material ? [{ label: 'Материал:', value: product.material }] : []);
-
-    // Бренд и страна — каждая с новой строки
-    const brandItems = [];
-    if (product.brand) brandItems.push({ label: 'Бренд:', value: product.brand });
-    if (product.country) brandItems.push({ label: 'Страна:', value: product.country });
-    renderChars(brandEl, brandItems);
-
-    if (morozBlock) morozBlock.style.display = product.moroz === 1 ? 'flex' : 'none';
+    // Характеристики из настроек
+    renderChars(product);
 
     descEl.innerHTML = formatDescription(product.description);
 
@@ -325,12 +371,19 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.target.closest('.btn-cart, .list-btn-cart, .card-favorite-btn, .cart-qty-btn')) return;
       if (e.target.tagName === 'A' || e.target.closest('a')) e.preventDefault();
 
+      const price = parseFloat(el.dataset.price) || 0;
+      const oldPrice = parseFloat(el.dataset.oldPrice) || 0;
+      const isSale = parseInt(el.dataset.isSale, 10) || 0;
+      const isNew = parseInt(el.dataset.isNew, 10) || 0;
+      const hasDiscount = oldPrice > 0;
+
       openPage({
         id: parseInt(el.dataset.productId, 10),
         title: el.dataset.title || '',
         article: el.dataset.article || '',
         art_full: el.dataset.artFull || '',
-        price: parseFloat(el.dataset.price) || 0,
+        price: price,
+        oldPrice: oldPrice,
         dlina: el.dataset.dlina || '',
         shirina: el.dataset.shirina || '',
         vysota: el.dataset.vysota || '',
@@ -340,7 +393,10 @@ document.addEventListener('DOMContentLoaded', () => {
         material: el.dataset.material || '',
         moroz: parseInt(el.dataset.moroz, 10) || 0,
         description: el.dataset.description || '',
-        images: el.dataset.images || '[]'
+        images: el.dataset.images || '[]',
+        isSale: isSale,
+        isNew: isNew,
+        hasDiscount: hasDiscount
       });
     });
   });

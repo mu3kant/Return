@@ -15,7 +15,7 @@ if ($searchQuery !== '') {
     
     $products = [];
     if ($totalProducts > 0) {
-        $sql = "SELECT id, title, article, price, dlina, shirina, vysota, brand_name, country_name, art_full, moroz, description, age, material, img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8 FROM " . INSTOCK_PRODUCTS_TABLE . " WHERE title LIKE ? OR article LIKE ? ORDER BY title ASC LIMIT ? OFFSET ?";
+        $sql = "SELECT id, title, article, price, dlina, shirina, vysota, brand_name, country_name, art_full, moroz, description, age, material, quantity, `count`, img_1, img_2, img_3, img_4, img_5, img_6, img_7, img_8, discount_type, discount_value, is_sale, is_new FROM " . INSTOCK_PRODUCTS_TABLE . " WHERE title LIKE ? OR article LIKE ? ORDER BY title ASC LIMIT ? OFFSET ?";
         $prodStmt = $pdo->prepare($sql);
         $prodStmt->execute([$searchLike, $searchLike, $limit, $offset]);
         $products = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -39,6 +39,61 @@ if ($searchQuery !== '') {
         if (!empty($p['country_name'])) $parts[] = '(' . $p['country_name'] . ')';
         $p['brandCountryStr'] = !empty($parts) ? implode(' ', $parts) : '';
         $p['is_favorite'] = in_array((int)$p['id'], $_SESSION['favorites'] ?? []);
+
+        // Скидки и плашки
+        $p['discount_type'] = $p['discount_type'] ?? null;
+        $p['discount_value'] = (float)($p['discount_value'] ?? 0);
+        $p['is_sale'] = (int)($p['is_sale'] ?? 0);
+        $p['is_new'] = (int)($p['is_new'] ?? 0);
+        $p['final_price'] = (float)$p['price'];
+        $p['has_discount'] = false;
+        $p['old_price'] = null;
+        if ($p['discount_type'] === 'percent' && $p['discount_value'] > 0) {
+            $p['final_price'] = round((float)$p['price'] * (1 - $p['discount_value'] / 100), 2);
+            $p['has_discount'] = true;
+            $p['old_price'] = (float)$p['price'];
+        } elseif ($p['discount_type'] === 'amount' && $p['discount_value'] > 0) {
+            $p['final_price'] = max(0, (float)$p['price'] - $p['discount_value']);
+            $p['has_discount'] = true;
+            $p['old_price'] = (float)$p['price'];
+        }
+        $p['badges'] = [];
+        if ($p['is_sale'] && !empty($discountSettings['sale_label'])) {
+            $p['badges'][] = ['type' => 'sale', 'label' => $discountSettings['sale_label']];
+        }
+        if ($p['is_new'] && !empty($discountSettings['new_label'])) {
+            $p['badges'][] = ['type' => 'new', 'label' => $discountSettings['new_label']];
+        }
+        if ($p['has_discount'] && !empty($discountSettings['show_discount_badge'])) {
+            $p['badges'][] = ['type' => 'discount', 'label' => $discountSettings['discount_label']];
+        }
+
+        // Характеристики из настроек
+        $p['chars'] = [];
+        foreach ($charsInstock as $char) {
+            if (!($char['enabled'] ?? false)) continue;
+            $field = $char['field'] ?? '';
+            $label = $char['label'] ?? $field;
+            $value = '';
+            switch ($field) {
+                case 'dlina': case 'shirina': case 'vysota': $value = $p['dimensionsStr']; break;
+                case 'brand_name': $value = $p['brand_name'] ?? ''; break;
+                case 'country_name': $value = $p['country_name'] ?? ''; break;
+                case 'moroz': $value = !empty($p['moroz']) ? 'Да' : ''; break;
+                case 'age': $value = $p['age'] ?? ''; break;
+                case 'material': $value = $p['material'] ?? ''; break;
+                default: $value = $p[$field] ?? '';
+            }
+            if ($value !== '' && $value !== null) {
+                $p['chars'][] = ['label' => $label, 'value' => $value];
+            }
+        }
+
+        // Доступное количество
+        $p['available_qty'] = max(0, (int)($p['count'] ?? 0));
+        if (isset($p['quantity']) && $p['quantity'] > 0) {
+            $p['available_qty'] = max(0, (int)$p['quantity']);
+        }
     }
     unset($p);
 }
@@ -99,7 +154,6 @@ if ($searchQuery !== '') {
                         $hasChildren = false;
                         foreach ($allCategories as $check) { if ((int)($check['parent_id'] ?? 0) === $catId) { $hasChildren = true; break; } }
                         
-                        // Проверяем, есть ли среди дочерних категорий текущ��я
                         $hasActiveChild = false;
                         if ($currentCatId > 0) {
                             $childIds = [];
@@ -150,21 +204,41 @@ if ($searchQuery !== '') {
                 <div class="products-grid" id="productsGrid">
                     <?php foreach ($products as $p): ?>
                         <article class="product-card" data-id="<?= (int)$p['id'] ?>">
+                            <!-- Бейджи -->
+                            <?php if (!empty($p['badges'])): ?>
+                            <div class="card-badges">
+                                <?php foreach ($p['badges'] as $badge): ?>
+                                    <span class="badge badge-<?= htmlspecialchars($badge['type']) ?>"><?= htmlspecialchars($badge['label']) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php endif; ?>
+
                             <button type="button" class="card-favorite-btn <?= !empty($p['is_favorite']) ? 'favorite-active' : '' ?>" data-product-id="<?= (int)$p['id'] ?>" aria-label="Добавить в избранное"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
-                            <a href="#" class="card-image-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' aria-label="Фото товара: <?= htmlspecialchars($p['title'], ENT_QUOTES) ?>">
+                            <a href="#" class="card-image-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['final_price'] ?>" data-old-price="<?= $p['old_price'] ? (float)$p['old_price'] : '' ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' data-discount-type="<?= htmlspecialchars($p['discount_type'] ?? '') ?>" data-discount-value="<?= (float)($p['discount_value'] ?? 0) ?>" data-is-sale="<?= (int)($p['is_sale'] ?? 0) ?>" data-is-new="<?= (int)($p['is_new'] ?? 0) ?>" aria-label="Фото товара: <?= htmlspecialchars($p['title'], ENT_QUOTES) ?>">
                                 <div class="card-image-area"><?php if ($p['mainImage']): ?><img src="<?= htmlspecialchars($p['mainImage'], ENT_QUOTES) ?>" alt="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" loading="lazy" class="card-image-img"><?php else: ?><div class="no-img-placeholder">Нет фото</div><?php endif; ?></div>
                             </a>
                             <div class="card-info">
                                 <div class="card-top">
                                     <?php if (!empty($p['article'])): ?><span class="sku">Арт: <?= htmlspecialchars($p['article'], ENT_QUOTES) ?></span><?php endif; ?>
-                                    <a href="#" class="product-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><h3 class="product-title"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></h3></a>
+                                    <a href="#" class="product-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['final_price'] ?>" data-old-price="<?= $p['old_price'] ? (float)$p['old_price'] : '' ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' data-discount-type="<?= htmlspecialchars($p['discount_type'] ?? '') ?>" data-discount-value="<?= (float)($p['discount_value'] ?? 0) ?>" data-is-sale="<?= (int)($p['is_sale'] ?? 0) ?>" data-is-new="<?= (int)($p['is_new'] ?? 0) ?>" title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><h3 class="product-title"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></h3></a>
                                 </div>
                                 <div class="card-price-block">
-                                    <span class="price"><?= number_format($p['price'], 0, '.', ' ') ?> ₽</span>
+                                    <?php if ($p['has_discount'] && $p['old_price']): ?>
+                                        <span class="price-old"><?= number_format($p['old_price'], 0, '.', ' ') ?> ₽</span>
+                                    <?php endif; ?>
+                                    <span class="price <?= $p['has_discount'] ? 'price-discounted' : '' ?>"><?= number_format($p['final_price'], 0, '.', ' ') ?> ₽</span>
                                 </div>
+                                <!-- Характеристики из настроек -->
+                                <?php if (!empty($p['chars'])): ?>
+                                <div class="card-chars">
+                                    <?php foreach ($p['chars'] as $char): ?>
+                                        <span class="card-char"><span class="char-label"><?= htmlspecialchars($char['label']) ?>:</span> <?= htmlspecialchars($char['value']) ?></span>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php endif; ?>
                             </div>
                             <div class="card-actions">
-                                <div class="cart-btn-group" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock">
+                                <div class="cart-btn-group" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock" data-max-qty="<?= (int)$p['available_qty'] ?>">
                                     <button type="button" class="btn-cart" title="В корзину: <?= htmlspecialchars($p['title'], ENT_QUOTES) ?>">
                                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
                                         <span class="btn-cart-text">В корзину</span>
@@ -183,21 +257,41 @@ if ($searchQuery !== '') {
                 <div class="products-list" id="productsList">
                     <?php foreach ($products as $p): ?>
                         <article class="list-item" data-id="<?= (int)$p['id'] ?>">
+                            <!-- Бейджи для списка -->
+                            <?php if (!empty($p['badges'])): ?>
+                            <div class="list-badges">
+                                <?php foreach ($p['badges'] as $badge): ?>
+                                    <span class="badge badge-<?= htmlspecialchars($badge['type']) ?>"><?= htmlspecialchars($badge['label']) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php endif; ?>
+
                             <button type="button" class="card-favorite-btn <?= !empty($p['is_favorite']) ? 'favorite-active' : '' ?>" data-product-id="<?= (int)$p['id'] ?>" aria-label="Добавить в избранное"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
                             <div class="list-image-area">
-                                <a href="#" class="list-image-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' aria-label="Фото товара">
+                                <a href="#" class="list-image-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['final_price'] ?>" data-old-price="<?= $p['old_price'] ? (float)$p['old_price'] : '' ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' data-discount-type="<?= htmlspecialchars($p['discount_type'] ?? '') ?>" data-discount-value="<?= (float)($p['discount_value'] ?? 0) ?>" data-is-sale="<?= (int)($p['is_sale'] ?? 0) ?>" data-is-new="<?= (int)($p['is_new'] ?? 0) ?>" aria-label="Фото товара">
                                     <?php if ($p['mainImage']): ?><img src="<?= htmlspecialchars($p['mainImage'], ENT_QUOTES) ?>" alt="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" loading="lazy" class="list-image-img"><?php else: ?><div class="no-img-placeholder">Нет фото</div><?php endif; ?>
                                 </a>
                             </div>
                             <div class="list-info">
-                                <h3 class="list-title"><a href="#" class="list-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['price'] ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></a></h3>
+                                <h3 class="list-title"><a href="#" class="list-title-link" data-product-id="<?= (int)$p['id'] ?>" data-title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>" data-article="<?= htmlspecialchars($p['article'] ?? '', ENT_QUOTES) ?>" data-art-full="<?= htmlspecialchars($p['art_full'] ?? '', ENT_QUOTES) ?>" data-price="<?= (float)$p['final_price'] ?>" data-old-price="<?= $p['old_price'] ? (float)$p['old_price'] : '' ?>" data-dlina="<?= htmlspecialchars((string)($p['dlina'] ?? ''), ENT_QUOTES) ?>" data-shirina="<?= htmlspecialchars((string)($p['shirina'] ?? ''), ENT_QUOTES) ?>" data-vysota="<?= htmlspecialchars((string)($p['vysota'] ?? ''), ENT_QUOTES) ?>" data-brand-name="<?= htmlspecialchars($p['brand_name'] ?? '', ENT_QUOTES) ?>" data-country-name="<?= htmlspecialchars($p['country_name'] ?? '', ENT_QUOTES) ?>" data-age="<?= htmlspecialchars($p['age'] ?? '', ENT_QUOTES) ?>" data-material="<?= htmlspecialchars($p['material'] ?? '', ENT_QUOTES) ?>" data-moroz="<?= (int)($p['moroz'] ?? 0) ?>" data-description="<?= htmlspecialchars($p['description'] ?? '', ENT_QUOTES) ?>" data-images='<?= json_encode($p['allImages'], JSON_UNESCAPED_SLASHES) ?>' data-discount-type="<?= htmlspecialchars($p['discount_type'] ?? '') ?>" data-discount-value="<?= (float)($p['discount_value'] ?? 0) ?>" data-is-sale="<?= (int)($p['is_sale'] ?? 0) ?>" data-is-new="<?= (int)($p['is_new'] ?? 0) ?>" title="<?= htmlspecialchars($p['title'], ENT_QUOTES) ?>"><?= htmlspecialchars($p['title'], ENT_QUOTES) ?></a></h3>
                                 <?php if (!empty($p['article'])): ?><span class="list-sku">Арт: <?= htmlspecialchars($p['article'], ENT_QUOTES) ?></span><?php endif; ?>
                                 <div class="list-meta-block">
-                                    <span class="list-price"><?= number_format($p['price'], 0, '.', ' ') ?> ₽</span>
+                                    <?php if ($p['has_discount'] && $p['old_price']): ?>
+                                        <span class="list-price-old"><?= number_format($p['old_price'], 0, '.', ' ') ?> ₽</span>
+                                    <?php endif; ?>
+                                    <span class="list-price <?= $p['has_discount'] ? 'price-discounted' : '' ?>"><?= number_format($p['final_price'], 0, '.', ' ') ?> ₽</span>
                                 </div>
+                                <!-- Характеристики из настроек в списке -->
+                                <?php if (!empty($p['chars'])): ?>
+                                <div class="list-chars">
+                                    <?php foreach ($p['chars'] as $char): ?>
+                                        <span class="list-char"><span class="char-label"><?= htmlspecialchars($char['label']) ?>:</span> <?= htmlspecialchars($char['value']) ?></span>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php endif; ?>
                             </div>
                             <div class="list-actions">
-                                <div class="cart-btn-group" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock">
+                                <div class="cart-btn-group" data-product-id="<?= (int)$p['id'] ?>" data-source="products_instock" data-max-qty="<?= (int)$p['available_qty'] ?>">
                                     <button type="button" class="list-btn-cart" title="В корзину">
                                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
                                         <span class="btn-cart-text">В корзину</span>
