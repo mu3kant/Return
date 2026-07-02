@@ -255,7 +255,7 @@ if ($action === 'delete_product_instock') {
 }
 
 // =========================================
-// КАТЕГО��ИИ (Урал Тойз) — CRUD
+// КАТЕГОРИИ (Урал Тойз) — CRUD
 // =========================================
 
 if ($action === 'get_categories') {
@@ -642,6 +642,39 @@ if ($action === 'upload_kiosk_slide_image') {
         echo json_encode(['success' => true, 'url' => $url, 'filename' => $filename]);
     } else {
         echo json_encode(['success' => false, 'message' => 'Ошибка сохранения файла']);
+    }
+    exit;
+}
+
+// =========================================
+// НАСТРОЙКИ САЙТА (site_settings)
+// =========================================
+
+if ($action === 'get_site_settings') {
+    $stmt = $pdo->query("SELECT setting_key, setting_value FROM site_settings");
+    $settings = [];
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $settings[$row['setting_key']] = json_decode($row['setting_value'], true);
+    }
+    echo json_encode(['success' => true, 'settings' => $settings]);
+    exit;
+}
+
+if ($action === 'save_site_settings') {
+    $key = $_POST['setting_key'] ?? '';
+    $value = $_POST['setting_value'] ?? '';
+    
+    if (!$key) {
+        echo json_encode(['success' => false, 'message' => 'Не указан ключ настройки']);
+        exit;
+    }
+    
+    try {
+        $stmt = $pdo->prepare("INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+        $stmt->execute([$key, $value, $value]);
+        echo json_encode(['success' => true]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
     exit;
 }

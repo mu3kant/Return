@@ -473,6 +473,74 @@ try {
         'updated_at' => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
     ]);
     
+    // =========================================
+    // НАСТРОЙКИ САЙТА (site_settings)
+    // =========================================
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `site_settings` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `setting_key` varchar(100) NOT NULL COMMENT 'Ключ настройки',
+            `setting_value` longtext DEFAULT NULL COMMENT 'Значение настройки (JSON)',
+            `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uk_setting_key` (`setting_key`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    ensureTableColumns($pdo, 'site_settings', [
+        'setting_key'   => "varchar(100) NOT NULL COMMENT 'Ключ настройки'",
+        'setting_value' => "longtext DEFAULT NULL COMMENT 'Значение настройки (JSON)'",
+        'updated_at'    => "timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+    ]);
+    
+    // =========================================
+    // ЗНАЧЕНИЯ ПО УМОЛЧАНИЮ ДЛЯ НАСТРОЕК САЙТА
+    // =========================================
+    $defaultSettings = [
+        'catalog_view' => json_encode([
+            'default_view' => 'grid',        // grid | list
+            'grid_columns' => 3,              // 2 | 3 | 4
+        ]),
+        'chars_products' => json_encode([
+            ['field' => 'dlina', 'label' => 'Длина', 'enabled' => true],
+            ['field' => 'shirina', 'label' => 'Ширина', 'enabled' => true],
+            ['field' => 'vysota', 'label' => 'Высота', 'enabled' => true],
+            ['field' => 'brand_name', 'label' => 'Бренд', 'enabled' => true],
+            ['field' => 'country_name', 'label' => 'Страна', 'enabled' => true],
+            ['field' => 'moroz', 'label' => 'Морозостойкий', 'enabled' => true],
+        ]),
+        'chars_products_instock' => json_encode([
+            ['field' => 'dlina', 'label' => 'Длина', 'enabled' => true],
+            ['field' => 'shirina', 'label' => 'Ширина', 'enabled' => true],
+            ['field' => 'vysota', 'label' => 'Высота', 'enabled' => true],
+            ['field' => 'brand_name', 'label' => 'Бренд', 'enabled' => true],
+            ['field' => 'country_name', 'label' => 'Страна', 'enabled' => true],
+            ['field' => 'age', 'label' => 'Возраст', 'enabled' => true],
+            ['field' => 'material', 'label' => 'Материал', 'enabled' => true],
+            ['field' => 'moroz', 'label' => 'Морозостойкий', 'enabled' => true],
+        ]),
+        'chars_products_digital' => json_encode([
+            ['field' => 'old_price', 'label' => 'Старая цена', 'enabled' => true],
+            ['field' => 'file_url', 'label' => 'Файл', 'enabled' => true],
+        ]),
+        'popup_chars' => json_encode([
+            ['field' => 'dimensions', 'label' => 'Габариты', 'enabled' => true],
+            ['field' => 'age', 'label' => 'Возраст', 'enabled' => true],
+            ['field' => 'material', 'label' => 'Материал', 'enabled' => true],
+            ['field' => 'brand', 'label' => 'Бренд', 'enabled' => true],
+            ['field' => 'country', 'label' => 'Страна', 'enabled' => true],
+            ['field' => 'moroz', 'label' => 'Морозостойкий', 'enabled' => true],
+        ]),
+    ];
+    
+    foreach ($defaultSettings as $key => $value) {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM site_settings WHERE setting_key = ?");
+        $stmt->execute([$key]);
+        if ((int)$stmt->fetchColumn() === 0) {
+            $stmt = $pdo->prepare("INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?)");
+            $stmt->execute([$key, $value]);
+        }
+    }
+    
 } catch (PDOException $e) {
     error_log('DB Connection Error: ' . $e->getMessage());
 }
