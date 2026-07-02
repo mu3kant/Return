@@ -188,19 +188,20 @@ if ($action === 'get_products') {
 
     // Сортировка: при поиске — по релевантности, иначе — по выбранной
     if ($search !== '') {
-        // Релевантность: точное совпадение → начинается с → содержит слово → содержит часть
+        // Релевантность: точное совпадение → начинается с → содержит слово → содержит часть → остальное
         $orderSQL = "ORDER BY 
             CASE 
                 WHEN LOWER(title) = LOWER(?) THEN 0
                 WHEN LOWER(title) LIKE ? THEN 1
                 WHEN LOWER(title) LIKE ? THEN 2
-                ELSE 3
+                WHEN LOWER(title) LIKE ? THEN 3
+                ELSE 4
             END, id DESC";
         $searchLower = mb_strtolower($search);
-        $startLike = mb_strtolower($search) . '%';
-        $wordLike = '% ' . mb_strtolower($search) . '%';
-        // Добавляем параметры для CASE
-        $orderParams = [$searchLower, $startLike, $wordLike];
+        $startLike = $searchLower . '%';
+        $wordLike = '% ' . $searchLower . '%';
+        $anywhereLike = '%' . $searchLower . '%';
+        $orderParams = [$searchLower, $startLike, $wordLike, $anywhereLike];
     } else {
         switch ($sort) {
             case 'price_asc': $orderSQL = 'ORDER BY price ASC'; break;
