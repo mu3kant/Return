@@ -1,3 +1,11 @@
+<?php
+// Загружаем страницы для футера
+$footerPages = [];
+if (isset($pdo)) {
+    $stmtFooter = $pdo->query("SELECT slug, title FROM site_pages WHERE is_enabled = 1 AND show_in_menu = 1 ORDER BY sort_order ASC");
+    $footerPages = $stmtFooter->fetchAll(PDO::FETCH_ASSOC);
+}
+?>
 <footer class="site-footer">
   <style>
     .site-footer {
@@ -142,19 +150,20 @@
   </style>
 
   <div class="footer-inner">
-    <!-- Информация -->
+    <!-- Страницы -->
     <div>
       <h4 class="footer-col-title">📄 Информация</h4>
       <nav class="footer-nav">
-        <a href="https://mini-city.ru/pages/oferta" class="footer-link">
-          <img src="icon/policy.svg" alt="" class="footer-icon"> Публичная оферта
+        <?php foreach ($footerPages as $fp):
+          $fpSlug = $fp['slug'];
+          $fpUrl = ($fpSlug === 'home') ? '/' : '/pages/' . urlencode($fpSlug);
+        ?>
+        <a href="<?= $fpUrl ?>" class="footer-link">
+          <?= htmlspecialchars($fp['title']) ?>
         </a>
-        <a href="https://mini-city.ru/pages/payment" class="footer-link">
-          <img src="icon/pay.svg" alt="" class="footer-icon"> Оплата
-        </a>
-        <a href="https://mini-city.ru/pages/shipping" class="footer-link">
-          <img src="icon/deliver.svg" alt="" class="footer-icon"> Доставка
-        </a>
+        <?php endforeach; ?>
+        <a href="/policy" class="footer-link">Политика конфиденциальности</a>
+        <a href="/offer" class="footer-link">Публичная оферта</a>
       </nav>
     </div>
 

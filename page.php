@@ -1,0 +1,1 @@
+<body class="<?php include __DIR__ . '/inc/theme_class.php'; ?>">

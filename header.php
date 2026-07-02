@@ -46,9 +46,28 @@ function get_favorites_count() {
 
 $cartCount = get_cart_count();
 $favCount = get_favorites_count();
-?>
 
-<link rel="stylesheet" href="/css/theme.css">
+// Загружаем страницы из site_pages для меню
+$menuPages = [];
+if (isset($pdo)) {
+    $stmtMenu = $pdo->query("SELECT slug, title FROM site_pages WHERE is_enabled = 1 AND show_in_menu = 1 ORDER BY sort_order ASC");
+    $menuPages = $stmtMenu->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Серверная инициализация темы
+$serverThemeClass = '';
+if (isset($pdo)) {
+    $stmtTheme = $pdo->prepare("SELECT setting_value FROM site_settings WHERE setting_key = 'site_theme' LIMIT 1");
+    $stmtTheme->execute();
+    $themeRow = $stmtTheme->fetch(PDO::FETCH_ASSOC);
+    if ($themeRow) {
+        $themeSettings = json_decode($themeRow['setting_value'], true) ?? [];
+        if (($themeSettings['default_theme'] ?? 'light') === 'dark') {
+            $serverThemeClass = ' site-dark';
+        }
+    }
+}
+?><link rel="stylesheet" href="/css/theme.css">
 
 <style>
 /* === БАЗОВЫЕ ПЕРЕМЕННЫЕ И СБРОС — ДЕТСКАЯ ТЕМАТИКА === */
@@ -890,52 +909,14 @@ body .page-content, body .main, body .wrapper, body .container {
                 <img src="/icon/catalog.svg" alt="" style="width:18px; height:18px;">
                 Каталог
             </a>
-            <a href="/about" class="hp-nav-link <?php echo is_active('/about', $current_page); ?>">
-                <img src="/icon/store.svg" alt="" style="width:18px; height:18px;">
-                О магазине
+            <?php foreach ($menuPages as $mp): 
+                $mpSlug = $mp['slug'];
+                $mpUrl = ($mpSlug === 'home') ? '/' : '/pages/' . urlencode($mpSlug);
+            ?>
+            <a href="<?= $mpUrl ?>" class="hp-nav-link <?php echo is_active($mpUrl, $current_page); ?>">
+                <?= htmlspecialchars($mp['title']) ?>
             </a>
-            <a href="/contacts" class="hp-nav-link <?php echo is_active('/contacts', $current_page); ?>">
-                <img src="/icon/contacts.svg" alt="" style="width:18px; height:18px;">
-                Контакты
-            </a>
-
-            <div class="hp-nav-more-wrap" id="hp-more-wrap">
-                <button class="hp-nav-more-btn" id="hp-more-btn">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="4" cy="12" r="1"></circle>
-                        <circle cx="12" cy="12" r="1"></circle>
-                        <circle cx="20" cy="12" r="1"></circle>
-                    </svg>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:auto;">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </button>
-                <div class="hp-nav-dropdown">
-                    <a href="/game-zone" class="hp-nav-dd-item <?php echo is_active('/game-zone', $current_page); ?>">
-                        <img src="/icon/game.svg" alt="" style="width:18px; height:18px;">
-                        Игровая зона
-                    </a>
-                    <a href="/delivery" class="hp-nav-dd-item <?php echo is_active('/delivery', $current_page); ?>">
-                        <img src="/icon/deliver.svg" alt="" style="width:18px; height:18px;">
-                        Доставка
-                    </a>
-                    <a href="/pay" class="hp-nav-dd-item <?php echo is_active('/pay', $current_page); ?>">
-                        <img src="/icon/pay.svg" alt="" style="width:18px; height:18px;">
-                        Оплата
-                    </a>
-                    <a href="/stock" class="hp-nav-dd-item <?php echo is_active('/stock', $current_page); ?>">
-                        <img src="/icon/akcii.svg" alt="" style="width:18px; height:18px;">
-                        Акции
-                    </a>
-                    <div class="hp-nav-dd-divider"></div>
-                    <a href="/policy" class="hp-nav-dd-item <?php echo is_active('/policy', $current_page); ?>">
-                        Политика конфиденциальности
-                    </a>
-                    <a href="/offer" class="hp-nav-dd-item <?php echo is_active('/offer', $current_page); ?>">
-                        Публичная оферта
-                    </a>
-                </div>
-            </div>
+            <?php endforeach; ?>
         </nav>
 
         <!-- Правая панель -->
@@ -1058,24 +1039,14 @@ body .page-content, body .main, body .wrapper, body .container {
             <a href="/catalog" class="hp-nav-drawer-link <?php echo is_active('/catalog', $current_page); ?>">
                 <img src="/icon/catalog.svg" alt=""> Каталог
             </a>
-            <a href="/about" class="hp-nav-drawer-link <?php echo is_active('/about', $current_page); ?>">
-                <img src="/icon/store.svg" alt=""> О магазине
+            <?php foreach ($menuPages as $mp): 
+                $mpSlug = $mp['slug'];
+                $mpUrl = ($mpSlug === 'home') ? '/' : '/pages/' . urlencode($mpSlug);
+            ?>
+            <a href="<?= $mpUrl ?>" class="hp-nav-drawer-link <?php echo is_active($mpUrl, $current_page); ?>">
+                <?= htmlspecialchars($mp['title']) ?>
             </a>
-            <a href="/contacts" class="hp-nav-drawer-link <?php echo is_active('/contacts', $current_page); ?>">
-                <img src="/icon/contacts.svg" alt=""> Контакты
-            </a>
-            <a href="/game-zone" class="hp-nav-drawer-link <?php echo is_active('/game-zone', $current_page); ?>">
-                <img src="/icon/game.svg" alt=""> Игровая зона
-            </a>
-            <a href="/delivery" class="hp-nav-drawer-link <?php echo is_active('/delivery', $current_page); ?>">
-                <img src="/icon/deliver.svg" alt=""> Доставка
-            </a>
-            <a href="/pay" class="hp-nav-drawer-link <?php echo is_active('/pay', $current_page); ?>">
-                <img src="/icon/pay.svg" alt=""> Оплата
-            </a>
-            <a href="/stock" class="hp-nav-drawer-link <?php echo is_active('/stock', $current_page); ?>">
-                <img src="/icon/akcii.svg" alt=""> Акции
-            </a>
+            <?php endforeach; ?>
             <div class="hp-nav-divider-mobile"></div>
             <a href="/policy" class="hp-nav-drawer-link <?php echo is_active('/policy', $current_page); ?>">
                 Политика конфиденциальности

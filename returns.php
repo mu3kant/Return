@@ -10,7 +10,7 @@ session_start();
     <title>Возврат — Город Детства</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body class="<?php include __DIR__ . '/inc/theme_class.php'; ?>">
     <?php include 'header.php'; ?>
     <main class="page-content">
         <div class="page-content-inner">

@@ -33,6 +33,9 @@ RewriteRule ^favorites$ index.php [L]
 RewriteRule ^cart$ index.php [L]
 RewriteRule ^admin$ admin.php [L]
 
+# Динамические страницы из site_pages
+RewriteRule ^pages/([a-zA-Z0-9_-]+)$ page.php?slug=$1 [L,QSA]
+
 # Общий fallback: если существует .php-файл с таким именем — отдаём его
 RewriteCond %{DOCUMENT_ROOT}/$1.php -f
 RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L]

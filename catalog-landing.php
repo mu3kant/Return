@@ -80,7 +80,7 @@ session_start();
         }
     </style>
 </head>
-<body>
+<body class="<?php include __DIR__ . '/inc/theme_class.php'; ?>">
     <?php include 'header.php'; ?>
     <main class="page-content">
         <h1 class="page-title">🛍️ Наш каталог</h1>
